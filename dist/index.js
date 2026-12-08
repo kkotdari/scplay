@@ -45040,7 +45040,7 @@ function Q$({
       A += 1, B += E.width * E.height * 4;
     });
     const v = eg();
-    return `판${"11-24 12:23".slice(6)} ${Math.round(jo.current)}초 ×${x1.current.speed} 캔버스${A}장${(B / 1048576).toFixed(0)}MB` + (v ? ` GL${v.canvas.width}×${v.canvas.height} 아틀라스${v.sprFixedMB.toFixed(0)} 메시${v.stat.meshes} 판${v.sprStat.pages}${v.lost ? " 잃음" : ""}` : "");
+    return `판${"12-08 13:29".slice(6)} ${Math.round(jo.current)}초 ×${x1.current.speed} 캔버스${A}장${(B / 1048576).toFixed(0)}MB` + (v ? ` GL${v.canvas.width}×${v.canvas.height} 아틀라스${v.sprFixedMB.toFixed(0)} 메시${v.stat.meshes} 판${v.sprStat.pages}${v.lost ? " 잃음" : ""}` : "");
   }, bs(() => {
     UI(So ? "전체화면 켬" : "전체화면 끔");
   }, [So]), bs(() => {
@@ -45058,7 +45058,7 @@ function Q$({
         });
         let ot = 0;
         for (const pt of De.current.values()) ot += pt.buf.byteLength;
-        const et = eg(), ft = (pt) => (pt / 1048576).toFixed(0), it = (E = performance.memory) == null ? void 0 : E.usedJSHeapSize, at = `${(/* @__PURE__ */ new Date()).toLocaleString("ko-KR", { hour12: !1 })} · 판 11-24 12:23 · 재생${Math.round(jo.current)}초(켠 뒤 ${Math.round((performance.now() - A) / 1e3)}초) ×${x1.current.speed} 배율${x1.current.zoom.toFixed(1)} · 메모리${QI()}단 ${lC()}방 · 캔버스${z}장 ${ft(Q)}MB` + (et ? ` · GL배킹${et.canvas.width}×${et.canvas.height} 메시${et.stat.meshes}/${et.meshMax} ${ft(et.stat.bytes)}MB 2D판${et.sprStat.pages}장×${et.sprPageMB9().toFixed(0)}MB 아틀라스${et.sprFixedMB.toFixed(0)}MB 칸${et.sprStat.cells}` : " · GL없음") + ` · 설계도${De.current.size}장 ${ft(ot)}MB · 안개갈무리${Ve.current.length} · 효과판${ft(XA.n)}MB · 캔버스생성${X0.n}` + (it ? ` · 힙${ft(it)}MB` : "");
+        const et = eg(), ft = (pt) => (pt / 1048576).toFixed(0), it = (E = performance.memory) == null ? void 0 : E.usedJSHeapSize, at = `${(/* @__PURE__ */ new Date()).toLocaleString("ko-KR", { hour12: !1 })} · 판 12-08 13:29 · 재생${Math.round(jo.current)}초(켠 뒤 ${Math.round((performance.now() - A) / 1e3)}초) ×${x1.current.speed} 배율${x1.current.zoom.toFixed(1)} · 메모리${QI()}단 ${lC()}방 · 캔버스${z}장 ${ft(Q)}MB` + (et ? ` · GL배킹${et.canvas.width}×${et.canvas.height} 메시${et.stat.meshes}/${et.meshMax} ${ft(et.stat.bytes)}MB 2D판${et.sprStat.pages}장×${et.sprPageMB9().toFixed(0)}MB 아틀라스${et.sprFixedMB.toFixed(0)}MB 칸${et.sprStat.cells}` : " · GL없음") + ` · 설계도${De.current.size}장 ${ft(ot)}MB · 안개갈무리${Ve.current.length} · 효과판${ft(XA.n)}MB · 캔버스생성${X0.n}` + (it ? ` · 힙${ft(it)}MB` : "");
         localStorage.setItem(xG, at);
       } catch {
       }
@@ -48614,7 +48614,7 @@ function Q$({
         " · UI ",
         dn.ui,
         " · 판 ",
-        "11-24 12:23",
+        "12-08 13:29",
         dn.ss !== 1 ? ` · 초해상 ×${dn.ss.toFixed(2)}` : "",
         Math.abs(dn.unitScale - dn.ss) > 2e-3 ? ` · ⚠재표본(유닛 ×${dn.unitScale.toFixed(4)})` : dn.scale > 0 && Math.abs(dn.scale - 1) > 2e-3 ? ` · ⚠재표본(지형 ×${dn.scale.toFixed(4)})` : "",
         dn.allocOk ? "" : " · ⚠배킹확보 실패"
