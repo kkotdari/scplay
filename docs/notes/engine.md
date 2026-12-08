@@ -632,3 +632,10 @@ min(다음 명령 · 재명령 · +GHOST_CANCEL_SEC9)에 끝내 스러지게 했
 ## 지도 썸네일 판 4(2026-11-15)
 지형 색 ×1.07(gl-renderer.md '지형 살짝 연하게 ×1.07') — `src/analysis/thumb.ts MAP_THUMB_VER` 3 → 4 · sg-api `analyzer.MAP_THUMB_VER` 도 4.
 같은 날 밤 판 5 — 우주 판 밝기 표 다시 잼(gl-renderer.md '우주 판 밝기 표 다시 잼').
+
+## 승패 — 말없이 끊긴 편(2026-12-08)
+- 지적: "이 경기 승패가 반대로 등록됐어"(1:1 · 저그 DudeJJo 저장 · 19:22). 테란이 14:23 에 명령이 뚝 끊겼고(나감 명령 없음 = 연결 끊김) 저그는 5분 더 테란 본진을 쳤다.
+  screp `Computed.WinnerTeam` 은 나감 명령이 하나도 없으면 '저장자가 먼저 나갔다 = 저장자 편 패'로 잡는다 → 테란 승.
+- 이제 `replayParse.ts` `silentWinnerTeam` — 끝 `SILENT_GONE_SEC`(120초) 전부터 명령이 없는 사람도 나간 사람으로 쳐서 한 편만 남으면 그 편 승(screp 보다 앞선다).
+  나감 명령만으로 갈리는 판·양편 다 끝까지 손댄 판·양편 다 조용한 판은 그대로(screp → leaveWinnerTeam).
+- 이미 등록된 판은 '다시 읽기(reparse)'가 승패를 안 바꾼다(직접 입력 값 보존) — 게임 카드의 승패 수정으로 고친다.

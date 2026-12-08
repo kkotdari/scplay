@@ -133,6 +133,8 @@ export interface ParsedReplay {
 export class ReplayParseError extends Error {}
 
 const OBSERVER_ECMD_RATIO = 0.05;
+/** 끝 이만큼(초) 전부터 명령이 하나도 없으면 나감 명령이 없어도 나간(끊긴) 사람으로 친다 — 승패 판정(silentWinnerTeam ★ 2026-12-08). */
+const SILENT_GONE_SEC = 120;
 
 function isObserverByActivity(p: ParsedReplayPlayer, all: ParsedReplayPlayer[]): boolean {
   if (p.isComputer) return false;
@@ -899,8 +901,36 @@ async function parseFull(buf: Uint8Array, fileName: string): Promise<ParsedRepla
     }
     return null;
   })();
+  /* ★ 말없이 끊긴 편(2026-12-08, 지적: "이 경기 승패가 반대로 등록됐어" — 1:1 저그(저장자) 승인데 테란 승으로).
+     테란이 14:23 에 명령이 뚝 끊겼다(나감 명령 없음 = 연결 끊김) · 저그는 그 뒤 5분 동안 테란 본진을 치다 나가며 저장했다.
+     screp 은 나감 명령이 하나도 없으면 '저장자가 먼저 나갔다 = 저장자 편이 졌다'로 본다 → 끊긴 테란을 이긴 편으로 잡았다.
+     이제 끝 SILENT_GONE_SEC 초 전부터 명령이 하나도 없는 사람도 나간 사람으로 친다 — 그래서 한 편만 남으면 그 편이 이긴다(screp 보다 앞선다).
+     걸리지 않는 판: 진 편이 나감 명령으로 나간 판(screp 과 같다) · 양편 다 끝까지 손을 댄 판(screp 그대로). */
+  const silentWinnerTeam = ((): number | null => {
+    if (playingTeamIds.length < 2 || !totalFrames || !signalsByPlayerId) return null;
+    const leftIds = new Set((res.Computed?.LeaveGameCmds ?? []).map((c) => c.PlayerID));
+    const quietFrom = totalFrames - SILENT_GONE_SEC / SECONDS_PER_FRAME;
+    const played = (res.Header.Players ?? []).filter((p) => (
+      !p.Observer && p.Type?.Name !== "Observer" && p.Type?.Name !== "Computer"
+      && playingTeamIds.includes(p.Team)
+      && (descByPlayerId.get(p.ID)?.CmdCount ?? 0) > 0
+    ));
+    const silent = (id: number): boolean => {
+      const last = signalsByPlayerId.get(id)?.lastCmdFrame;
+      return !leftIds.has(id) && typeof last === "number" && last < quietFrom;
+    };
+    const gone = (team: number, withSilent: boolean): boolean => {
+      const ids = played.filter((p) => p.Team === team).map((p) => p.ID);
+      return ids.length > 0 && ids.every((id) => leftIds.has(id) || (withSilent && silent(id)));
+    };
+    const remain = playingTeamIds.filter((tid) => !gone(tid, true));
+    if (remain.length !== 1) return null;
+    /* 나감 명령만으로도 한 편이 남으면 위 leaveWinnerTeam 몫이다 — 여기는 끊김이 판을 가른 때만. */
+    if (playingTeamIds.filter((tid) => !gone(tid, false)).length === 1) return null;
+    return remain[0];
+  })();
   const screpWinner = res.Computed?.WinnerTeam ?? 0;
-  const winnerTeamRaw = screpWinner !== 0 ? screpWinner : leaveWinnerTeam ?? 0;
+  const winnerTeamRaw = silentWinnerTeam ?? (screpWinner !== 0 ? screpWinner : leaveWinnerTeam ?? 0);
   const ffaWinnerName = ((): string | null => {
     if (!ffa || !noTeamInfo9) return null;
     const leftAt9 = new Map<number, number>();
