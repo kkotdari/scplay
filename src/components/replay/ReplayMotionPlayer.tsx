@@ -686,22 +686,9 @@ const fpsCapLabel9 = (v9: number): string => (v9 === 0 ? "자동" : `최대 ${v9
 /** rAF 박자(화면 주사율 · 2026-11-03, 지적: "실제로 프레임이 제한이 걸려서 60 이상은 안 되는 듯") — 붓은 rAF 마다 한 번 칠할 수 있어 최대 프레임이 이 값을 못 넘는다
  *  (60Hz 모니터 · 아이폰 사파리는 60 고정). 최대 프레임 목록 머리에 적어 '막힌 것이 화면인지 붓인지'를 가른다. tick 이 0.5초마다 센다. */
 const RAF_HZ9: { n: number; at: number; hz: number } = { n: 0, at: 0, hz: 0 };
-/** ★ **테스트 모드 — 기능 끄기·켜기**(2026-11-03, 요청: "diag 왼쪽에 테스트 모드 버튼 추가 · 기능 끄기나 켜기 토글 버튼들(성능 영향도 파악용) · 3D 안개 이런 거") —
- *  스위치 대부분이 모듈 적재 때 주소(#…)를 읽으므로 고른 것을 주소 해시에 적고 **새로고침**해서 건다(적용 단추). [해시 낱말, 이름]. 같은 주소로 다시 들어오면 그대로 켜져 있다. */
-const TEST_FLAGS9: readonly [string, string][] = [
-  /* 최신순(2026-11-05, 요청: "테스트 기능메뉴에서 이제 안정화된 기능은 제거해줘 내부 백도어 로직자체제거 · 순서도 최신순") — 걷은 것(로직째): 32방 끄기 yaw16 · 칸 안개 끄기 fog17=0 ·
-     지형 판 재사용 끄기 terrcache=0 · 보이는 곳만 칠하기 끄기 viewclip=0 · 크립 질감 끄기 creeptex=0 · 아틀라스 캐시 끄기 sprcache=0 · 아틀라스 끄기 spratlas=0 · 해상도 자동 조절 끄기 drs=0. */
-  ["nofog", "안개 끄기"], ["glspr=0", "2D 판 끄기(메시로 그리기)"], ["glterr=0", "GL 지형 끄기"],
-  ["3d=1", "3D 보기 켜기"], ["gl=0", "GL 끄기(2D 폴백)"], ["nocreep", "크립 끄기"], ["glshadow=0", "그림자 끄기"], ["glbloom=0", "번짐(블룸) 끄기"],
-];
+/* (걷어냄 · 2026-12-23, 요청: "diag feature 버튼 제거") 테스트 모드(feat) · 진단(diag) 단추와 목록 — 주소 해시(#nofog · #gl=0 · #diag=mem …)로는 그대로 켜진다. */
 /** `#cursor` — 선수 마우스 커서를 처음부터 켠다(옛 feat 칸 · 2026-11-05 부터는 재생 바의 [마우스] 단추 · RMP cursorOn9 ★). */
 const CURSOR9 = typeof location !== "undefined" && /(?:^|[#&,])cursor(?=$|[&,])/.test(location.hash);
-/** 주소 해시의 낱말(#·&·, 로 가른다). */
-const hashToks9 = (): string[] => (typeof location === "undefined" ? [] : location.hash.replace(/^#/, "").split(/[&,]/).filter(Boolean));
-/** 진단 고르기 칸 — 값(engine9 SCR_DIAG_SEL) · 이름. "" = 끔 · "sum" = 요약 한 줄. */
-const DIAG_PICKS9: readonly [string, string][] = [
-  /* (2026-11-05, 요청: "진단 기능더 필수적인거만 남기고 제거") — 요약 · fps · mem · truth 만. 걷은 줄: draw · bake · fog · load · gest · worker · brush · view · all · pix(주소 전용). */
-  ["", "diag 끔"], ["sum", "요약"], ["fps", "fps"], ["mem", "mem"], ["truth", "truth"]];
 const fpsTagEl9: { el: HTMLElement | null } = { el: null };
 /** ★ **폰 손짓은 초당 30장**(2026-10-27, 지적: "자유모드가 드래그 줌도 많고 유닛도 많이 보일일이 많아서 발열이 심한듯" → 제안 A+B "ㅇㅋ") — 폰 평면 판 길(xfNoCss9)은
  *  손짓 중 CSS 변환 없이 장마다 손끝 보기로 판 전체(지형·안개·몸)를 다시 그려 화면 박자(60Hz · 120Hz 폰은 더)만큼 GPU 를 썼다. 손짓 한 장(gestureFrame9)과 재생 붓(drawGapMs)을
@@ -14492,10 +14479,10 @@ export default function ReplayMotionPlayer({
        더 선명해지지는 않고 크기만 커진다. 맨 위 칸(12)은 '더 크게 보는' 자리이지 '더
        또렷하게 보는' 자리가 아니다. */
   /** 진단 오버레이(#diag) — 주소로 켠다. 한 번만 읽는다(주소가 바뀌면 새로고침). */
-  const [diagOn, setDiagOn9] = useState(scrDiagOn);
+  const [diagOn] = useState(scrDiagOn);
   /* 테스터 손잡이 목록(위 TEST_FLAGS9 ★ · 2026-11-03, 요청: "fps 선택창도 커스텀 목록으로 · diag도 테스트 목록처럼 커스텀 목록으로") — 셋 가운데 열린 것 하나.
      "" 닫힘. 바깥을 누르거나 Esc 면 닫힌다(아래 효과). 테스트 모드의 고른 낱말은 주소에서 시작한다. */
-  const [tMenu9, setTMenu9] = useState<"" | "test" | "diag" | "fps">("");
+  const [tMenu9, setTMenu9] = useState<"" | "fps">("");
   const tRowRef9 = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!tMenu9) return undefined;
@@ -14523,13 +14510,6 @@ export default function ReplayMotionPlayer({
     }
     pn9.style.maxHeight = `${Math.max(80, Math.floor(bot9 - r9.top - 8))}px`;
   }, [tMenu9]);
-  const [testSel9, setTestSel9] = useState<Set<string>>(() => new Set(hashToks9().filter((t9) => TEST_FLAGS9.some(([k9]) => k9 === t9))));
-  const testOnN9 = useMemo(() => hashToks9().filter((t9) => TEST_FLAGS9.some(([k9]) => k9 === t9)).length, []);
-  const [diagSel9, setDiagSel9] = useState<string>(() => {
-    if (SCR_DIAG_SEL.v !== null) return SCR_DIAG_SEL.v;
-    if (!scrDiagOn()) return "";
-    const m9 = scrDiagModes(); return m9.size ? [...m9].join(",") : "sum";   // 주소(#diag…)에서 시작한 진단도 고르기 칸에 그대로 보인다
-  });
   FPS_CAP9.on = isTester;
   /* 두 배씩 넷으로(요청: "확대 사다리 1-2-4-8로 변경") — 문턱은 칸 번호를 읽으므로 따라온다: 넓은 자리 자세히 2배·요잉 4배,
      좁은 자리 이동 자세 4배·자세히 8배. 더블탭은 둘째 위 칸(4). 맨 위 8은 굽기 상한 안이라 또렷하다. */
@@ -24226,53 +24206,15 @@ export default function ReplayMotionPlayer({
       <span className="scr-zoomdial-val">×{zoomShow9.toFixed(1)}</span>
     </button>
   ) : null;
-  /* ★ 무대 단추 줄(2026-12-23, 요청: "재생기의 버튼들 위치 옮기기(가로 배치 및 동그란 버튼으로 변경) 독 접으면 그만큼 아래로") — 테스터 셋(프레임 · feat · diag)과 쇼츠 단추가 배속 다이얼
+  /* ★ 무대 단추 줄(2026-12-23, 요청: "재생기의 버튼들 위치 옮기기(가로 배치 및 동그란 버튼으로 변경) 독 접으면 그만큼 아래로") — 프레임 단추(테스터)와 쇼츠 단추가 배속 다이얼
      왼쪽 **아래**에 가로 한 줄로 선다(다이얼 안이라 독을 펴고 접을 때 다이얼과 함께 움직인다 · 접힌 독에서도 남는다). 폭이 미니맵 · 모드 토글에 닿으면 접힌다(--row-w9 · capPlace9).
-     녹화 중엔 녹화 단추만. 옛: 테스터 셋은 배율 원 왼쪽 세로 줄(.scr-zoomfps.is-tester · 독 접으면 숨음) · 쇼츠는 다이얼 왼쪽 위 귀. */
+     녹화 중엔 녹화 단추만. feat · diag 단추는 걷었다(같은 날, 요청: "diag feature 버튼 제거"). 옛: 테스터 셋은 배율 원 왼쪽 세로 줄(.scr-zoomfps.is-tester · 독 접으면 숨음) · 쇼츠는 다이얼 왼쪽 위 귀. */
   const testerRow9 = !pending && zoomDial9 && FPS_TAG9 && isTester && !recOn9 ? (
             <div className={cx("scr-zoomfps is-tester", tMenu9 && "is-open")} ref={tRowRef9}>
               <button type="button" className={cx("scr-zoomfps-btn", fpsCapV9 > 0 && "is-on", tMenu9 === "fps" && "is-open")} title={`최대 프레임: ${fpsCapLabel9(fpsCapV9)}`} aria-label="최대 프레임 고르기"
                 aria-expanded={tMenu9 === "fps"} ref={(el) => { fpsTagEl9.el = el; }}
                 onClick={() => setTMenu9((m9) => (m9 === "fps" ? "" : "fps"))} />
-              <button type="button" className={cx("scr-zoomfps-btn", testOnN9 > 0 && "is-on", tMenu9 === "test" && "is-open")} aria-expanded={tMenu9 === "test"}
-                onClick={() => setTMenu9((m9) => (m9 === "test" ? "" : "test"))}>
-                {testOnN9 > 0 ? `feat ${testOnN9}` : "feat"}
-              </button>
-              <button type="button" className={cx("scr-zoomfps-btn", diagSel9 !== "" && "is-on", tMenu9 === "diag" && "is-open")} aria-expanded={tMenu9 === "diag"} aria-label="진단(diag) 고르기"
-                onClick={() => setTMenu9((m9) => (m9 === "diag" ? "" : "diag"))}>
-                {diagSel9 === "" ? "diag" : `diag ${DIAG_PICKS9.find(([v9]) => v9 === diagSel9)?.[1] ?? diagSel9}`}
-              </button>
-              {tMenu9 === "test" ? (
-                <div className="scr-testmode" role="dialog" aria-label="테스트 모드 — 기능 끄기·켜기">
-                  <div className="scr-testmode-head">테스트 모드 · 적용하면 새로고침</div>
-                  {TEST_FLAGS9.map(([k9, n9]) => (
-                    <button type="button" key={k9} className={cx("scr-testmode-row", testSel9.has(k9) && "is-sel")} aria-pressed={testSel9.has(k9)}
-                      onClick={() => setTestSel9((p9) => { const n = new Set(p9); if (n.has(k9)) n.delete(k9); else n.add(k9); return n; })}>
-                      <span className="scr-testmode-chk" aria-hidden>{testSel9.has(k9) ? "✓" : ""}</span><span>{n9}</span>
-                    </button>
-                  ))}
-                  <div className="scr-testmode-act">
-                    <button type="button" onClick={() => setTestSel9(new Set())}>모두 해제</button>
-                    <button type="button" className="is-main" onClick={() => {
-                      /* 주소 해시에서 테스트 낱말을 빼고 고른 것을 더한 뒤 새로고침(스위치가 모듈 적재 때 읽는다). 다른 낱말(진단·창 등)은 그대로. */
-                      const keep9 = hashToks9().filter((t9) => !TEST_FLAGS9.some(([k9]) => k9 === t9));
-                      const next9 = [...keep9, ...TEST_FLAGS9.map(([k9]) => k9).filter((k9) => testSel9.has(k9))];
-                      location.hash = next9.join("&");
-                      location.reload();
-                    }}>적용(새로고침)</button>
-                  </div>
-                </div>
-              ) : tMenu9 === "diag" ? (
-                <div className="scr-testmode is-grid" role="listbox" aria-label="진단(diag) 고르기">
-                  <div className="scr-testmode-head">진단(diag)</div>
-                  {DIAG_PICKS9.map(([v9, n9]) => (
-                    <button type="button" key={v9 || "off"} role="option" aria-selected={diagSel9 === v9} className={cx("scr-testmode-row", diagSel9 === v9 && "is-sel")}
-                      onClick={() => { SCR_DIAG_SEL.v = v9; setDiagSel9(v9); setDiagOn9(v9 !== ""); setTMenu9(""); }}>
-                      <span className="scr-testmode-chk" aria-hidden>{diagSel9 === v9 ? "●" : ""}</span><span>{n9}</span>
-                    </button>
-                  ))}
-                </div>
-              ) : tMenu9 === "fps" ? (
+              {tMenu9 === "fps" ? (
                 <div className="scr-testmode is-grid" role="listbox" aria-label="최대 프레임 고르기">
                   <div className="scr-testmode-head">최대 프레임{RAF_HZ9.hz > 0 ? ` · 화면 ${RAF_HZ9.hz}Hz` : ""}</div>
                   {(FPS_CAP_STEPS9 as readonly number[]).map((v9) => (
@@ -24325,7 +24267,7 @@ export default function ReplayMotionPlayer({
           빼 **배속 다이얼 왼쪽 위**에 붙인다(다이얼을 따라 펼침 · 접힘 · 가로 배치 어디서나 같이 움직이고, 접힌 독의 펼치기 손잡이(다이얼 왼쪽 아래)와 안 겹친다). 다이얼 끌기로
           안 번지게 누름을 끊는다. 녹화 중엔 [빨간 알약 ■ 0:12 · 그 아래 자막 단추]. 개인 화면 · 자동 중계 중에도 된다(눈이 곧 그 카메라) · 분할 보기만 안 선다. */}
       {(testerRow9 || (onShortCreate && !splitOn9 && !short)) && (
-        <div className={cx("scr-shortfab", !!testerRow9 && "is-tools")} role="group" aria-label="재생기 단추"
+        <div className={cx("scr-shortfab", recOn9 && "is-recon")} role="group" aria-label="재생기 단추"
           onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}
           onDoubleClick={(e) => e.stopPropagation()}>   {/* 키는 안 끊는다 — 단추를 눌러도 스페이스 · 화살표 등 재생기 키가 그대로 먹게(2026-11-20 · 아래 focusKeep9 ★) */}
           {testerRow9}
@@ -25469,6 +25411,20 @@ export default function ReplayMotionPlayer({
           for (const el9 of bl9) { const r9 = el9.getBoundingClientRect(); if (r9.right > x9[0] && r9.left < x9[1]) t9 = Math.min(t9, r9.top); }
           return stB9 - t9 + gap9;
         };
+        /* ★ 오버레이 좌우 끝 = **독 판의 좌우 끝**(2026-12-23, 요청: "오버레이들을 독이랑 좌우 경계 맞춰서 배치") — 왼쪽 묶음(뒤로 · 모드 토글 · 채팅)은 미니맵 왼끝, 오른쪽 묶음
+           (배율 원 · 배속 다이얼 · 펼치기 손잡이)은 전광판(없으면 인포창) 오른끝. 무대 왼끝 · 오른끝에서의 px 를 --ov-xl9 · --ov-xr9 로 적는다(옛: 무대 끝에서 --sd-gap). 한쪽 판이
+           안 보이면(접기 · 미니맵 숨김) 맞은편 몫을 그대로 쓰고(독은 좌우 대칭) 둘 다 없으면 옛 자리. 홀로그램 판은 가짜 요소가 상자 밖으로 조금 넓어 그만큼 더한다.
+           가로 배치에서 다이얼을 바닥으로 내리며 전광판을 왼쪽으로 민 몫(--wdial-push)은 뺀다(다이얼이 그 빈자리에 선다). */
+        {
+          const sr9 = st9.getBoundingClientRect();
+          const ext9 = (el9: HTMLElement): number => (lay9.classList.contains("is-holodock") ? Math.max(0, -(parseFloat(getComputedStyle(el9, el9.classList.contains("scr-motion-infodock") ? "::before" : "::after").left) || 0)) : 0);
+          const rp9 = [fr9.querySelector<HTMLElement>(".scr-fs-rosterpanel"), fr9.querySelector<HTMLElement>(".scr-motion-infodock")].find(shown9);
+          const push9 = wideL9 ? parseFloat(lay9.style.getPropertyValue("--wdial-push")) || 0 : 0;
+          const l9 = mini9 && shown9(mini9) ? mini9.getBoundingClientRect().left - ext9(mini9) - sr9.left : null;
+          const r9 = rp9 ? sr9.right - rp9.getBoundingClientRect().right - ext9(rp9) - push9 : null;
+          const put9 = (k9: string, v9: number | null): void => { if (v9 === null) lay9.style.removeProperty(k9); else lay9.style.setProperty(k9, `${Math.max(0, v9).toFixed(1)}px`); };
+          put9("--ov-xl9", l9 ?? r9); put9("--ov-xr9", r9 ?? l9);
+        }
         /* 단추가 아직 없으면(보기 모드 판 · 로딩) 무대 왼끝 · 오른끝 한 줄로 잰다 — 단추는 늘 그 끝에 선다. 그리고 다시 잰다(capAgain9). */
         const sb9 = st9.getBoundingClientRect();
         const xlM9 = xr9(".scr-fs-back, .scr-modetog-stage", true);
@@ -25489,6 +25445,9 @@ export default function ReplayMotionPlayer({
         lay9.style.setProperty("--ov-r-bot9", `${floorOf9(xrr9, [sd9]).toFixed(1)}px`);
         /* 단추 줄(speedDial9 .scr-shortfab ★)의 폭 상한 — 다이얼 왼쪽부터 왼쪽 묶음(미니맵 · 뒤로 · 모드 토글) 오른끝까지. 넘치면 위로 접힌다. */
         if (sd9 && shown9(sd9)) {
+          /* 가로 배치에서 다이얼이 바닥까지 내려오면(pushDial9) 줄이 전광판에 얹힌다 — 전광판 위끝까지 줄만 올린다(--row-lift9). */
+          const rl9 = [fr9.querySelector<HTMLElement>(".scr-fs-rosterpanel"), fr9.querySelector<HTMLElement>(".scr-motion-infodock")].find(shown9);
+          lay9.style.setProperty("--row-lift9", `${(rl9 ? sd9.getBoundingClientRect().bottom > rl9.getBoundingClientRect().top + 1 ? sd9.getBoundingClientRect().bottom - rl9.getBoundingClientRect().top + gap9 : 0 : 0).toFixed(1)}px`);
           const lx9 = [mini9, ...Array.from(lay9.querySelectorAll<HTMLElement>(".scr-fs-back, .scr-modetog-stage"))].filter(shown9).map((el9) => el9.getBoundingClientRect().right);
           lay9.style.setProperty("--row-w9", `${Math.max(80, Math.floor(sd9.getBoundingClientRect().left - Math.max(sb9.left, ...lx9) - 4))}px`);
         }
@@ -25700,7 +25659,7 @@ export default function ReplayMotionPlayer({
     if (lowO9) ro9.observe(lowO9);   // 툴박스 키가 바뀌면 우물 자리(쇠판 구멍)가 옮는다
     fr9.querySelectorAll<HTMLElement>(".scr-fs-dockmain > *").forEach((el9) => ro9.observe(el9));
     return () => { ro9.disconnect(); window.clearTimeout(capT9); };
-  }, [fsOn, fsMiniOn, dockFoldOn9, dockFold9, grid.width, grid.height, uiPhone9, wide9, uiHide9.mini, uiHide9.all, uiHide9.dock, veiled9, pending]);   // pending — 다 받은 뒤 서는 배속 다이얼을 잰다(pushDial9)   // uiHide9.dock — J 로 독을 숨기면 자막 자리(capPlace9)를 다시 잰다 · veiled9 — 가림이 걷히면 다시(위 capPlace9 ★ 가림)
+  }, [fsOn, fsMiniOn, dockFoldOn9, dockFold9, grid.width, grid.height, uiPhone9, wide9, uiHide9.mini, uiHide9.all, uiHide9.dock, veiled9, pending, modeTheme9]);   // modeTheme9 — 테두리 몫(--ov-xl9 ★)   // pending — 다 받은 뒤 서는 배속 다이얼을 잰다(pushDial9)   // uiHide9.dock — J 로 독을 숨기면 자막 자리(capPlace9)를 다시 잰다 · veiled9 — 가림이 걷히면 다시(위 capPlace9 ★ 가림)
   /* ★★ TV 단추는 **틀 위쪽 왼 끝의 쇠 정사각**이다 — 오른 끝 접기 손잡이와 같은 꼴·같은 크기의 짝(2026-09, 요청: "독 중계 버튼을
      접기 버튼같은 형태로 변경하고 동그란 테두리 제거"). 정보줄(우물) 안의 동그라미였던 것을 틀의 제 칸(1열)으로 꺼냈다 — 그래서
      정보줄은 양쪽에 같은 정사각을 끼고 한가운데에 선다(옛 padding-left 몫은 걷었다).

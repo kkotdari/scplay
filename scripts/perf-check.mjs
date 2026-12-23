@@ -1165,23 +1165,29 @@ if (has("--namefit")) {
 }
 /* --pause(2026-10-12) — 들어오자마자 멈춘다(--t 그 시각의 짧은 효과 — 승하차 줄 1초 같은 것 — 를 찍을 때 · 재생 단추를 한 번 누른다). */
 if (has("--pause")) { await page.evaluate(() => { const b = document.querySelector(".scr-motion-play"); if (b instanceof HTMLElement) b.click(); }); await page.waitForTimeout(600); }
+if (has("--rowprobe") && has("--fs") && !(await page.evaluate(() => !!document.querySelector(".scr-fs-layer.is-fs")))) {   // --fs 누름은 아래 갈래 안에 있다 — 여기서 먼저 켠다
+  await page.evaluate(() => { const b = [...document.querySelectorAll("button")].find((el) => el.getAttribute("aria-label") === "전체화면"); if (b instanceof HTMLElement) b.click(); });
+  await page.waitForTimeout(1500);
+}
 /* --rowprobe(2026-12-23 · RMP testerRow9 ★ · --tester --shortrec) — 무대 단추 줄의 단추 · 다이얼 · 미니맵 · 모드 토글 · 전광판 · 펼치기 손잡이 상자와 겹친 짝. */
 if (has("--rowprobe")) {
   const row9 = (nm9) => page.evaluate((nm) => {
     const vis = (e) => { const c = getComputedStyle(e); const b = e.getBoundingClientRect(); return c.visibility !== "hidden" && c.display !== "none" && b.width > 1; };
     const R = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); };
     const bt = [...document.querySelectorAll(".scr-shortfab button")].filter(vis).map((e) => [e.textContent || e.getAttribute("aria-label"), R(e)]);
-    const ot = { 다이얼: ".scr-speeddial", 배율: ".scr-zoomdial", 미니맵: ".scr-fs-minipanel", 토글: ".scr-modetog-stage", 전광판: ".scr-fs-rosterpanel", 재생바: ".scr-tb", 손잡이: ".scr-fs-foldfab" };
+    const ot = { 다이얼: ".scr-speeddial", 배율: ".scr-zoomdial", 미니맵: ".scr-fs-minipanel", 토글: ".scr-modetog-stage", 전광판: ".scr-fs-rosterpanel", 재생바: ".scr-tb", 손잡이: ".scr-fs-foldfab", 뒤로: ".scr-fs-back", 채팅: ".scr-fs-chat" };
     const o = Object.entries(ot).flatMap(([k, q]) => { const e = document.querySelector(q); return e && vis(e) ? [[k, R(e)]] : []; });
     const hit = []; for (const [n, a] of bt) for (const [k, b] of o) if (a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]) hit.push(`${n}×${k}`);
     return `[단추 줄 ${nm}] ${JSON.stringify(bt)} · ${JSON.stringify(o)} · 겹침 ${hit.join(", ") || "없음"}`;
   }, nm9);
   const sh9 = String(flag("--shot", "row.png")).replace(/\.png$/, "");
   const fold9 = () => page.evaluate(() => { [...document.querySelectorAll("button")].find((e) => /(인포창 접기|^독 접기)/.test(e.getAttribute("aria-label") || ""))?.click(); });
+  console.log("[좌우 끝]", await page.evaluate(() => { const l = document.querySelector(".scr-fs-layer"); const f = (q) => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); const c = getComputedStyle(e, "::before"); return [b.left, b.right, c.left, c.right, c.display]; };
+    return JSON.stringify({ cls: l?.className, xl: l?.style.getPropertyValue("--ov-xl9"), xr: l?.style.getPropertyValue("--ov-xr9"), 무대: f(".scr-fs-stage"), 미니맵: f(".scr-fs-minipanel"), 전광판: f(".scr-fs-rosterpanel") }); }));
   console.log(await row9("펼침")); await page.screenshot({ path: `${sh9}_open.png`, timeout: 60000 });
   for (const n9 of [1, 2]) { if (await page.evaluate(() => !!document.querySelector(".is-dockfold2"))) break; await fold9(); await page.waitForTimeout(1200); console.log(await row9(`접기 ${n9}`)); await page.screenshot({ path: `${sh9}_fold${n9}.png`, timeout: 60000 }); }
   await page.evaluate(() => { document.querySelector(".scr-fs-foldfab button")?.click(); }); await page.waitForTimeout(1200);
-  if (has("--rowmenu")) { await page.evaluate(() => { document.querySelectorAll(".scr-zoomfps-btn")[1]?.click(); }); await page.waitForTimeout(400); console.log(await row9("목록")); await page.screenshot({ path: `${sh9}_menu.png`, timeout: 60000 }); }
+  if (has("--rowmenu")) { await page.evaluate(() => { document.querySelector(".scr-zoomfps-btn")?.click(); }); await page.waitForTimeout(400); console.log(await row9("목록")); await page.screenshot({ path: `${sh9}_menu.png`, timeout: 60000 }); }
 }
 /* --shortprobe OUT.json(2026-11-19) — 쇼츠 녹화를 한 바퀴: 클래퍼 → 1초 뒤 휠 확대 셋 · 끌기 → 자막 하나(창 사진) → 2.5초 → 정지 → 저장 창 사진 → 저장 · 토막은 OUT.json ·
    표지는 OUT_cover.png · 사진 셋(_rec · _cap · _save). --shortrec 가 함께 서야 한다(단추). */
@@ -2605,16 +2611,11 @@ if (SHOT) {
       const e = document.elementFromPoint(x, y); st.remove(); return e ? (e.className || e.tagName) + "" : "-"; }, [x, y]);
     const menu9 = () => page.evaluate(() => { const p = document.querySelector(".scr-testmode"); if (!p) return "없음"; const r = p.getBoundingClientRect(); return `있음 ${[r.left, r.top, r.width, r.height].map(Math.round)} · 진단 판 ${document.querySelector(".scr-motion-diag:not(.is-hide)") ? "보임" : "숨김/없음"}`; });
     let b9 = await btns9(); console.log("[테스터] 단추:", JSON.stringify(b9.map((b) => b[0])));
-    await tap9(b9[2][1], b9[2][2]); console.log("[테스터] diag 누름 →", await menu9());
-    const row9 = await page.evaluate(() => { const r = [...document.querySelectorAll(".scr-testmode-row")].find((x) => x.textContent.trim().endsWith("mem"))?.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; });
-    if (row9) { await tap9(row9[0], row9[1]); console.log("[테스터] mem 고름 → 진단 판", await page.evaluate(() => !!document.querySelector(".scr-motion-diag"))); }
-    b9 = await btns9();
-    for (const [k9, n9] of [[1, "feat"], [0, "fps"], [2, "diag"]]) {
+    for (const [k9, n9] of [[0, "fps"]]) {   // feat · diag 단추는 걷었다(2026-12-23)
       console.log(`[테스터] ${n9} 단추 자리 맨 위: ${await topAt9(b9[k9][1], b9[k9][2])}`);
       await tap9(b9[k9][1], b9[k9][2]); console.log(`[테스터] ${n9} 누름 →`, await menu9());
       const r9 = await page.evaluate(() => { const r = document.querySelectorAll(".scr-testmode-row")[1]?.getBoundingClientRect(); return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; });
       if (r9) console.log(`[테스터] ${n9} 둘째 줄 맨 위: ${await topAt9(r9[0], r9[1])}`);
-      if (n9 === "feat" && r9) { await tap9(r9[0], r9[1]); console.log("[테스터] 둘째 줄 누름 → 고름", await page.evaluate(() => document.querySelectorAll(".scr-testmode-row.is-sel").length)); }
       await tap9(b9[k9][1], b9[k9][2]); console.log(`[테스터] ${n9} 다시 누름(닫기) →`, await menu9());
     }
     await page.screenshot({ path: String(flag("--shot", "x.png")).replace(/\.png$/, "-tester.png"), timeout: 30000 }).catch(() => console.log("[테스터] 찍기 건너뜀"));
