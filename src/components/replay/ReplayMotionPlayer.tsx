@@ -14,7 +14,7 @@ import { NATURE9, drawNature9, drawNatureSky9, natureOnStored9, natureStore9 } f
 const SKY_CV_ON9 = true;
 let skyDirty9 = false;
 import { SfxCues9 } from "./sfx9Cues";
-import { Captions, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clapperboard, ImagePlus, Scissors, Undo2, Layers, Maximize, Minimize, Palette, Pause, Play, RotateCcw, Search, Share2, Square, Tv, Video, Volume2, VolumeX, X } from "lucide-react";
+import { Captions, Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clapperboard, ImagePlus, MessageSquare, Scissors, Undo2, Layers, Maximize, Minimize, Palette, Pause, Play, RotateCcw, Search, Share2, Square, Tv, Video, Volume2, VolumeX, X } from "lucide-react";
 import { SHORT_CAP_D9, SHORT_CAP_DMAX9, SHORT_CAP_LEN9, SHORT_IMGS_MAX9, SHORT_TITLE_LEN9, SHORT_REC_MAX9, SHORT_STEP9, shortAt9, shortCapsAt9, shortCoverOf9, shortImgShrink9, shortImgsAt9, shortSample9, shortSnip9, shortSpdAt9, shortStillAt9, type ShortCap9, type ShortClip9, type ShortImg9 } from "./short9";
 /** 건설 명령 고스트 판의 색(원작의 배치 미리보기 초록) — 짙기는 op.plateAlpha 가 든다. */
 const GHOST_PLATE_COL9 = "#3ee06a";
@@ -1240,6 +1240,11 @@ const NO_ZI9 = typeof location !== "undefined" && /nozi/.test(location.hash);
 /** ★ 쇼츠 표지 찍기(short9 shortCoverOf9 ★ · 2026-11-19) — 녹화를 켜면 RMP 가 fn 을 걸고, 붓(UnitLayer paint)이 **칠한 바로 그 작업 안**에서 한 번 부르고 걷는다
  *  (GL 캔버스는 preserveDrawingBuffer 가 없어 그 뒤엔 빈 판이다 — #dumpcv 와 같은 까닭). */
 const SHORT_SHOT9: { fn: (() => void) | null } = { fn: null };
+/** 다듬기 타임라인의 띠 갈래 — 자막 · 사진 · 채팅 강조(short9 chi ★ · 2026-12-23). 토막의 그 줄을 읽고 바꾼다. */
+type RevKind9 = "cap" | "img" | "chat";
+const revList9 = (c: ShortClip9, k: RevKind9): { w: number; d: number }[] => (k === "cap" ? c.caps : k === "img" ? c.imgs ?? [] : c.chi ?? []);
+const revWith9 = (c: ShortClip9, k: RevKind9, xs: { w: number; d: number }[]): ShortClip9 =>
+  (k === "cap" ? { ...c, caps: xs as ShortCap9[] } : k === "img" ? { ...c, imgs: xs as ShortImg9[] } : { ...c, chi: xs });
 /** 쇼츠 화면 다지기(RMP shortSettled9 ★) — 연속 이만큼의 장이 이 시간(ms) 안에 들면 다 데워졌다고 본다(30fps 남짓). */
 const SHORT_SETTLE_N9 = 15;
 const SHORT_SETTLE_MS9 = 34;
@@ -14507,7 +14512,7 @@ export default function ReplayMotionPlayer({
     const pn9 = tMenu9 ? tRowRef9.current?.querySelector<HTMLElement>(".scr-testmode") : null; if (!pn9) return;
     const r9 = pn9.getBoundingClientRect();
     let bot9 = window.innerHeight;
-    const stg9 = tRowRef9.current?.offsetParent as HTMLElement | null; if (stg9) bot9 = Math.min(bot9, stg9.getBoundingClientRect().bottom);
+    const stg9 = tRowRef9.current?.closest<HTMLElement>(".scr-fs-stage") ?? null; if (stg9) bot9 = Math.min(bot9, stg9.getBoundingClientRect().bottom);
     const low9 = tRowRef9.current?.closest(".scr-fs-layer")?.querySelector<HTMLElement>(".scr-fs-lower") ?? null;
     if (low9) { const l9 = low9.getBoundingClientRect(); if (l9.height > 0 && l9.left < r9.right && l9.right > r9.left && l9.top > r9.top) bot9 = Math.min(bot9, l9.top); }
     /* 오버레이를 아래로 내린 뒤(data-ovlow9 · capPlace9 ★)는 목록이 **위로** 열린다 — 목록 아래끝에서 판 상자 위끝까지. */
@@ -15027,7 +15032,8 @@ export default function ReplayMotionPlayer({
   const CHAT_SHOW9 = 15;   // 5 → 10(2026-10-26, 요청: "채팅은 10초간 유지") → 20(2026-10-29, "채팅 유지시간 20초로") → 15(같은 날, "채팅 유지 15초로")
   const CHAT_MAX9 = 10;   // 4 → 10(2026-10-26, 요청: "채팅 최대 노출 개수 10개")
   const chatsSorted9 = useMemo(() => (chats9 ? [...chats9].sort((a9, b9) => a9.sec - b9.sec) : []), [chats9]);
-  const chatNow9 = chatsSorted9.filter((c9) => c9.sec <= t && t < c9.sec + CHAT_SHOW9 * Math.max(1, speed)).slice(-CHAT_MAX9);
+  const chatsAt9 = (t9: number, sp9: number): typeof chatsSorted9 => chatsSorted9.filter((c9) => c9.sec <= t9 && t9 < c9.sec + CHAT_SHOW9 * Math.max(1, sp9)).slice(-CHAT_MAX9);
+  const chatNow9 = chatsAt9(t, speed);
   const chatNode9 = chatNow9.length > 0 ? (
     <div className={cx("scr-fs-chat", short && "is-shortchat")} aria-live="polite">
       {chatNow9.map((c9) => {
@@ -17747,7 +17753,7 @@ export default function ReplayMotionPlayer({
    *  아래(폰) · 오른쪽(PC) 판에 타임라인(재생 · 끌어 옮기기 · 자막/사진 띠)과 [+자막][+사진] · 띠를 골라 [고치기][삭제] · 띠 몸통 끌기 = 시작 옮기기 · 오른끝 끌기 = 길이.
    *  자막 · 사진은 토막 데이터(caps · imgs)라 다시 녹화하지 않는다. [올리기]가 고친 토막을 앱(onShortCreate)에 넘긴다. sel = 고른 띠.
    *  title = 제목 칸(2026-11-20 · 판 맨 끝 · 선택) — 토막(clip) 밖에 둔다: 되돌리기(revHist9)는 토막을 통째로 되돌리므로 거기 두면 자막을 되돌릴 때 제목도 함께 되돌았다. 올릴 때 clip.title 로 싣는다. */
-  const [recSave9, setRecSave9] = useState<{ clip: ShortClip9; cover: string | null; busy: boolean; err: string; sel: { k: "cap" | "img"; i: number } | null; title: string } | null>(null);
+  const [recSave9, setRecSave9] = useState<{ clip: ShortClip9; cover: string | null; busy: boolean; err: string; sel: { k: RevKind9; i: number } | null; title: string } | null>(null);
   const recSaveRef9 = useRef(recSave9);
   recSaveRef9.current = recSave9;
   const revOn9 = recSave9 !== null;
@@ -18192,13 +18198,33 @@ export default function ReplayMotionPlayer({
     });
     if (!cur9) { const in9 = imgInputRef9.current; if (in9) { in9.value = ""; in9.click(); } }   // 같은 누름 안에서 연다
   };
+  /** [채팅 강조](short9 chi ★) — 지금 자리(채팅이 떠 있지 않으면 그 뒤 · 없으면 처음부터 첫 채팅이 뜨는 자리)부터 5초. */
+  const revChatAdd9 = (): void => {
+    const v9 = recSaveRef9.current;
+    if (!v9 || capAskRef9.current || imgAskRef9.current) return;
+    setPlaying(false);
+    const c9 = v9.clip;
+    const ar9 = grid.width > 0 ? grid.height / grid.width : 1;
+    const busy9 = (w9: number): boolean => (c9.chi ?? []).some((h9) => w9 >= h9.w - 0.05 && w9 < h9.w + h9.d);
+    const has9 = (w9: number): boolean => {
+      const at9 = shortAt9(c9, w9, ar9);
+      return !!at9 && !busy9(w9) && chatsAt9(at9.t, shortSpdAt9(c9, w9)).length > 0;
+    };
+    const from9 = Math.round(Math.min(c9.dur - 0.5, shortWRef9.current) * 10) / 10;
+    const find9 = (a9: number, b9: number): number | null => { for (let w9 = a9; w9 <= b9 + 1e-6; w9 += 0.1) if (has9(w9)) return Math.round(w9 * 10) / 10; return null; };
+    const w9 = find9(Math.max(0, from9), c9.dur - 0.5) ?? find9(0, from9);
+    if (w9 === null) { replayToast(chatsSorted9.length && c9.chi?.length ? "더 강조할 채팅이 없어요" : "이 쇼츠에 나오는 채팅이 없어요"); return; }
+    const next9 = Math.min(c9.dur, ...(c9.chi ?? []).filter((h9) => h9.w > w9).map((h9) => h9.w));
+    const it9 = { w: w9, d: Math.round(Math.max(0.5, Math.min(SHORT_CAP_D9, next9 - w9)) * 10) / 10 };
+    const xs9 = [...(c9.chi ?? []), it9].sort((p9, q9) => p9.w - q9.w);
+    setRecSave9({ ...v9, clip: { ...c9, chi: xs9 }, sel: { k: "chat", i: xs9.indexOf(it9) } });
+    window.setTimeout(() => revSeekRef9.current(w9 + 0.01), 0);
+  };
   const revDel9 = (): void => {
     setRecSave9((v9) => {
       if (!v9?.sel) return v9;
       const { k, i } = v9.sel;
-      const clip9: ShortClip9 = k === "cap"
-        ? { ...v9.clip, caps: v9.clip.caps.filter((_c9, j9) => j9 !== i) }
-        : { ...v9.clip, imgs: (v9.clip.imgs ?? []).filter((_m9, j9) => j9 !== i) };
+      const clip9 = revWith9(v9.clip, k, revList9(v9.clip, k).filter((_x9, j9) => j9 !== i));
       return { ...v9, clip: clip9, sel: null };
     });
   };
@@ -18229,7 +18255,7 @@ export default function ReplayMotionPlayer({
   }, [revOn9]);
   /** 타임라인 손짓 — 빈 곳 누르고 끌기 = 그 자리로(멈춤) · 띠 = 고르기(톡 = 그 시작으로) · 띠 끌기 = 시작 옮기기 · 띠 오른끝 끌기 = 길이. */
   const revTrackRef9 = useRef<HTMLDivElement | null>(null);
-  const revDrag9 = useRef<{ id: number; mode: "seek" | "move" | "size" | "cutA" | "cutB" | "cutMove"; k?: "cap" | "img"; i?: number; x0: number; w0: number; d0: number; moved: boolean } | null>(null);
+  const revDrag9 = useRef<{ id: number; mode: "seek" | "move" | "size" | "cutA" | "cutB" | "cutMove"; k?: RevKind9; i?: number; x0: number; w0: number; d0: number; moved: boolean } | null>(null);
   const revWAtX9 = (x9: number): number => {
     const r9 = revTrackRef9.current?.getBoundingClientRect();
     const c9 = recSaveRef9.current?.clip;
@@ -18253,9 +18279,9 @@ export default function ReplayMotionPlayer({
     }
     const seg9 = tg9.closest<HTMLElement>("[data-seg]");
     if (seg9) {
-      const k9 = seg9.dataset.k === "img" ? "img" : "cap";
+      const k9: RevKind9 = seg9.dataset.k === "img" ? "img" : seg9.dataset.k === "chat" ? "chat" : "cap";
       const i9 = Number(seg9.dataset.i);
-      const it9 = k9 === "cap" ? c9.caps[i9] : (c9.imgs ?? [])[i9];
+      const it9 = revList9(c9, k9)[i9];
       if (!it9) return;
       revDrag9.current = { id: e.pointerId, mode: tg9.closest("[data-size]") ? "size" : "move", k: k9, i: i9, x0: e.clientX, w0: it9.w, d0: it9.d, moved: false };
       setRecSave9((v9) => (v9 ? { ...v9, sel: { k: k9, i: i9 } } : v9));
@@ -18289,19 +18315,13 @@ export default function ReplayMotionPlayer({
     const k9 = d9.k;
     const i9 = d9.i;
     const w9 = r1(Math.min(c9.dur - 0.2, Math.max(0, d9.w0 + dw9)));
-    const dd9 = r1(Math.min(SHORT_CAP_DMAX9, Math.max(0.5, d9.d0 + dw9)));
+    const dd9 = r1(Math.min(k9 === "chat" ? c9.dur - d9.w0 : SHORT_CAP_DMAX9, Math.max(0.5, d9.d0 + dw9)));   // 채팅 강조는 끝까지 늘일 수 있다
     setRecSave9((v9) => {
       if (!v9) return v9;
-      if (k9 === "cap") {
-        const caps9 = [...v9.clip.caps];
-        if (!caps9[i9]) return v9;
-        caps9[i9] = d9.mode === "move" ? { ...caps9[i9], w: w9 } : { ...caps9[i9], d: dd9 };
-        return { ...v9, clip: { ...v9.clip, caps: caps9 } };
-      }
-      const imgs9 = [...(v9.clip.imgs ?? [])];
-      if (!imgs9[i9]) return v9;
-      imgs9[i9] = d9.mode === "move" ? { ...imgs9[i9], w: w9 } : { ...imgs9[i9], d: dd9 };
-      return { ...v9, clip: { ...v9.clip, imgs: imgs9 } };
+      const xs9 = [...revList9(v9.clip, k9)];
+      if (!xs9[i9]) return v9;
+      xs9[i9] = d9.mode === "move" ? { ...xs9[i9], w: w9 } : { ...xs9[i9], d: dd9 };
+      return { ...v9, clip: revWith9(v9.clip, k9, xs9) };
     });
     revSeek9(d9.mode === "move" ? w9 + 0.01 : Math.max(0, Math.min(c9.dur, d9.w0 + dd9 - 0.05)));   // 옮기면 그 시작 · 늘이면 그 끝 장면을 보인다
   };
@@ -18315,16 +18335,10 @@ export default function ReplayMotionPlayer({
     if (!d9.moved) { revSeek9(d9.w0 + 0.01); return; }   // 톡 — 고르고 그 시작으로
     setRecSave9((v9) => {   // 끌기가 끝나면 시작 차례로 다시 늘어세운다(고른 띠는 따라간다)
       if (!v9) return v9;
-      if (k9 === "cap") {
-        const caps9 = [...v9.clip.caps];
-        const it9 = caps9[i9];
-        caps9.sort((p9, q9) => p9.w - q9.w);
-        return { ...v9, clip: { ...v9.clip, caps: caps9 }, sel: { k: "cap", i: caps9.indexOf(it9) } };
-      }
-      const imgs9 = [...(v9.clip.imgs ?? [])];
-      const it9 = imgs9[i9];
-      imgs9.sort((p9, q9) => p9.w - q9.w);
-      return { ...v9, clip: { ...v9.clip, imgs: imgs9 }, sel: { k: "img", i: imgs9.indexOf(it9) } };
+      const xs9 = [...revList9(v9.clip, k9)];
+      const it9 = xs9[i9];
+      xs9.sort((p9, q9) => p9.w - q9.w);
+      return { ...v9, clip: revWith9(v9.clip, k9, xs9), sel: { k: k9, i: xs9.indexOf(it9) } };
     });
   };
   const recSaveRun9 = async (): Promise<void> => {
@@ -23978,9 +23992,11 @@ export default function ReplayMotionPlayer({
     const pn9 = diagPanelRef9.current; if (!pn9) return;
     const bt9 = fpsTagEl9.el?.closest<HTMLElement>(".scr-zoomfps.is-tester") ?? null;
     const par9 = pn9.offsetParent as HTMLElement | null;
-    if (!bt9 || !bt9.offsetParent || !par9) { pn9.style.top = ""; return; }
-    const top9 = Math.ceil(bt9.getBoundingClientRect().bottom - par9.getBoundingClientRect().top + 6);
-    pn9.style.top = `${Math.max(6, top9)}px`;
+    pn9.style.top = "";
+    const rw9 = bt9?.closest<HTMLElement>(".scr-shortfab") ?? null;   // 단추 줄이 아래로 갔다(2026-12-23) — 판은 위에서 시작해 단추 줄 위에서 끊는다
+    if (!rw9 || !par9) { pn9.style.maxHeight = ""; return; }
+    pn9.style.maxHeight = `${Math.max(80, Math.floor(rw9.getBoundingClientRect().top - pn9.getBoundingClientRect().top - 6))}px`;
+    pn9.style.overflow = "hidden";
   });
   const memDiag9 = diagModes9.has("mem") || diagModes9.has("all");   // 불(값)이라 의존에 넣어도 렌더마다 안 돈다(diagModes9 는 렌더마다 새 Set)
   const memMain9 = useMemo(() => {
@@ -24152,6 +24168,7 @@ export default function ReplayMotionPlayer({
     const el9 = dialRef9.current;
     if (!el9) return undefined;
     const onWheel9 = (e: WheelEvent): void => {
+      if ((e.target as HTMLElement | null)?.closest?.(".scr-testmode")) { e.stopPropagation(); return; }   // 단추 줄 목록 위의 굴림은 목록이 굴린다(다이얼 안에 산다 · 2026-12-23)
       e.preventDefault();
       e.stopPropagation();
       const px9 = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
@@ -24209,6 +24226,72 @@ export default function ReplayMotionPlayer({
       <span className="scr-zoomdial-val">×{zoomShow9.toFixed(1)}</span>
     </button>
   ) : null;
+  /* ★ 무대 단추 줄(2026-12-23, 요청: "재생기의 버튼들 위치 옮기기(가로 배치 및 동그란 버튼으로 변경) 독 접으면 그만큼 아래로") — 테스터 셋(프레임 · feat · diag)과 쇼츠 단추가 배속 다이얼
+     왼쪽 **아래**에 가로 한 줄로 선다(다이얼 안이라 독을 펴고 접을 때 다이얼과 함께 움직인다 · 접힌 독에서도 남는다). 폭이 미니맵 · 모드 토글에 닿으면 접힌다(--row-w9 · capPlace9).
+     녹화 중엔 녹화 단추만. 옛: 테스터 셋은 배율 원 왼쪽 세로 줄(.scr-zoomfps.is-tester · 독 접으면 숨음) · 쇼츠는 다이얼 왼쪽 위 귀. */
+  const testerRow9 = !pending && zoomDial9 && FPS_TAG9 && isTester && !recOn9 ? (
+            <div className={cx("scr-zoomfps is-tester", tMenu9 && "is-open")} ref={tRowRef9}>
+              <button type="button" className={cx("scr-zoomfps-btn", fpsCapV9 > 0 && "is-on", tMenu9 === "fps" && "is-open")} title={`최대 프레임: ${fpsCapLabel9(fpsCapV9)}`} aria-label="최대 프레임 고르기"
+                aria-expanded={tMenu9 === "fps"} ref={(el) => { fpsTagEl9.el = el; }}
+                onClick={() => setTMenu9((m9) => (m9 === "fps" ? "" : "fps"))} />
+              <button type="button" className={cx("scr-zoomfps-btn", testOnN9 > 0 && "is-on", tMenu9 === "test" && "is-open")} aria-expanded={tMenu9 === "test"}
+                onClick={() => setTMenu9((m9) => (m9 === "test" ? "" : "test"))}>
+                {testOnN9 > 0 ? `feat ${testOnN9}` : "feat"}
+              </button>
+              <button type="button" className={cx("scr-zoomfps-btn", diagSel9 !== "" && "is-on", tMenu9 === "diag" && "is-open")} aria-expanded={tMenu9 === "diag"} aria-label="진단(diag) 고르기"
+                onClick={() => setTMenu9((m9) => (m9 === "diag" ? "" : "diag"))}>
+                {diagSel9 === "" ? "diag" : `diag ${DIAG_PICKS9.find(([v9]) => v9 === diagSel9)?.[1] ?? diagSel9}`}
+              </button>
+              {tMenu9 === "test" ? (
+                <div className="scr-testmode" role="dialog" aria-label="테스트 모드 — 기능 끄기·켜기">
+                  <div className="scr-testmode-head">테스트 모드 · 적용하면 새로고침</div>
+                  {TEST_FLAGS9.map(([k9, n9]) => (
+                    <button type="button" key={k9} className={cx("scr-testmode-row", testSel9.has(k9) && "is-sel")} aria-pressed={testSel9.has(k9)}
+                      onClick={() => setTestSel9((p9) => { const n = new Set(p9); if (n.has(k9)) n.delete(k9); else n.add(k9); return n; })}>
+                      <span className="scr-testmode-chk" aria-hidden>{testSel9.has(k9) ? "✓" : ""}</span><span>{n9}</span>
+                    </button>
+                  ))}
+                  <div className="scr-testmode-act">
+                    <button type="button" onClick={() => setTestSel9(new Set())}>모두 해제</button>
+                    <button type="button" className="is-main" onClick={() => {
+                      /* 주소 해시에서 테스트 낱말을 빼고 고른 것을 더한 뒤 새로고침(스위치가 모듈 적재 때 읽는다). 다른 낱말(진단·창 등)은 그대로. */
+                      const keep9 = hashToks9().filter((t9) => !TEST_FLAGS9.some(([k9]) => k9 === t9));
+                      const next9 = [...keep9, ...TEST_FLAGS9.map(([k9]) => k9).filter((k9) => testSel9.has(k9))];
+                      location.hash = next9.join("&");
+                      location.reload();
+                    }}>적용(새로고침)</button>
+                  </div>
+                </div>
+              ) : tMenu9 === "diag" ? (
+                <div className="scr-testmode is-grid" role="listbox" aria-label="진단(diag) 고르기">
+                  <div className="scr-testmode-head">진단(diag)</div>
+                  {DIAG_PICKS9.map(([v9, n9]) => (
+                    <button type="button" key={v9 || "off"} role="option" aria-selected={diagSel9 === v9} className={cx("scr-testmode-row", diagSel9 === v9 && "is-sel")}
+                      onClick={() => { SCR_DIAG_SEL.v = v9; setDiagSel9(v9); setDiagOn9(v9 !== ""); setTMenu9(""); }}>
+                      <span className="scr-testmode-chk" aria-hidden>{diagSel9 === v9 ? "●" : ""}</span><span>{n9}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : tMenu9 === "fps" ? (
+                <div className="scr-testmode is-grid" role="listbox" aria-label="최대 프레임 고르기">
+                  <div className="scr-testmode-head">최대 프레임{RAF_HZ9.hz > 0 ? ` · 화면 ${RAF_HZ9.hz}Hz` : ""}</div>
+                  {(FPS_CAP_STEPS9 as readonly number[]).map((v9) => (
+                    <button type="button" key={v9} role="option" aria-selected={fpsCapV9 === v9}
+                      className={cx("scr-testmode-row", fpsCapV9 === v9 && "is-sel", RAF_HZ9.hz > 0 && v9 > RAF_HZ9.hz + 3 && "is-dim")}
+                      onClick={() => {
+                        FPS_CAP9.v = v9; setFpsCapV9(v9); setTMenu9("");
+                        try { localStorage.setItem("scr-fpscap", String(v9)); } catch { /* 저장 못 해도 이번 판은 먹는다 */ }
+                        FPS_CAP9.flashUntil = pNow() + 1400;
+                        if (fpsTagEl9.el) fpsTagEl9.el.textContent = fpsCapLabel9(v9);
+                      }}>
+                      <span className="scr-testmode-chk" aria-hidden>{fpsCapV9 === v9 ? "●" : ""}</span><span>{v9 === 0 ? "자동(기기 박자)" : `${v9}`}</span>
+                    </button>
+                  ))}
+                  {RAF_HZ9.hz > 0 && RAF_HZ9.hz < 100 ? <div className="scr-testmode-note">화면이 {RAF_HZ9.hz}Hz 라 그 위로는 안 오른다(모니터 주사율 · 사파리 60 고정)</div> : null}
+                </div>
+              ) : null}
+            </div>
+  ) : null;
   const speedDial9 = (
     <div
       ref={dialRef9}
@@ -24241,11 +24324,12 @@ export default function ReplayMotionPlayer({
       {/* ★ 쇼츠 단추(위 쇼츠 ★ · 2026-11-19 되요청: "쇼츠버튼은 독 접어도 보일 수 있게 독에서 빼서 독 위에 배치 · 쇼츠는 개인화면이나 중계에서도 사용 가능") — 툴바 꼬리에서
           빼 **배속 다이얼 왼쪽 위**에 붙인다(다이얼을 따라 펼침 · 접힘 · 가로 배치 어디서나 같이 움직이고, 접힌 독의 펼치기 손잡이(다이얼 왼쪽 아래)와 안 겹친다). 다이얼 끌기로
           안 번지게 누름을 끊는다. 녹화 중엔 [빨간 알약 ■ 0:12 · 그 아래 자막 단추]. 개인 화면 · 자동 중계 중에도 된다(눈이 곧 그 카메라) · 분할 보기만 안 선다. */}
-      {onShortCreate && !splitOn9 && !short && (
-        <div className="scr-shortfab" role="group" aria-label="쇼츠"
+      {(testerRow9 || (onShortCreate && !splitOn9 && !short)) && (
+        <div className={cx("scr-shortfab", !!testerRow9 && "is-tools")} role="group" aria-label="재생기 단추"
           onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}
           onDoubleClick={(e) => e.stopPropagation()}>   {/* 키는 안 끊는다 — 단추를 눌러도 스페이스 · 화살표 등 재생기 키가 그대로 먹게(2026-11-20 · 아래 focusKeep9 ★) */}
-          {recOn9 ? (
+          {testerRow9}
+          {!onShortCreate || splitOn9 || short ? null : recOn9 ? (
             <>
               {recReady9 ? (
                 /* 대기(위 recReady9 ★) — [● 녹화] · 시계는 0:00 */
@@ -25388,7 +25472,7 @@ export default function ReplayMotionPlayer({
         /* 단추가 아직 없으면(보기 모드 판 · 로딩) 무대 왼끝 · 오른끝 한 줄로 잰다 — 단추는 늘 그 끝에 선다. 그리고 다시 잰다(capAgain9). */
         const sb9 = st9.getBoundingClientRect();
         const xlM9 = xr9(".scr-fs-back, .scr-modetog-stage", true);
-        const xrM9 = xr9(".scr-zoomdial, .scr-zoomfps");
+        const xrM9 = xr9(".scr-zoomdial, .scr-zoomfps:not(.is-tester)");
         if (!xlM9 || !xrM9 || !lay9.querySelector(".scr-speeddial")) capAgain9();
         if (!xlM9) hl9 = Math.max(hl9, parseFloat(getComputedStyle(st9).getPropertyValue("--sd-w")) || 36);
         const xl9: [number, number] = xlM9 ?? [sb9.left, sb9.left + 1];
@@ -25403,6 +25487,11 @@ export default function ReplayMotionPlayer({
         const sd9 = lay9.querySelector<HTMLElement>(".scr-speeddial");
         if (sd9 && shown9(sd9)) { const q9 = sd9.getBoundingClientRect(); lay9.style.setProperty("--ov-sd-bot9", `${floorOf9([q9.left, q9.right], []).toFixed(1)}px`); }
         lay9.style.setProperty("--ov-r-bot9", `${floorOf9(xrr9, [sd9]).toFixed(1)}px`);
+        /* 단추 줄(speedDial9 .scr-shortfab ★)의 폭 상한 — 다이얼 왼쪽부터 왼쪽 묶음(미니맵 · 뒤로 · 모드 토글) 오른끝까지. 넘치면 위로 접힌다. */
+        if (sd9 && shown9(sd9)) {
+          const lx9 = [mini9, ...Array.from(lay9.querySelectorAll<HTMLElement>(".scr-fs-back, .scr-modetog-stage"))].filter(shown9).map((el9) => el9.getBoundingClientRect().right);
+          lay9.style.setProperty("--row-w9", `${Math.max(80, Math.floor(sd9.getBoundingClientRect().left - Math.max(sb9.left, ...lx9) - 4))}px`);
+        }
         lay9.dataset.ovlow9 = "1";   // ⚠ 클래스가 아니라 data 속성 — 뿌리 className 은 React 가 다시 칠할 때(is-idle 따위) 통째로 덮어 손으로 단 클래스가 빠졌다(2026-11-09, 지적: "중계 토글만 한 번 움직이는 걸로 보여")
       }
       /* ★ 가로 화면의 자막은 **위 · 화면 주인 자리**(2026-11-09, 요청: "자막 위치 — 세로 레이아웃 현행 유지 · 가로 레이아웃(프레임 · 전체화면 · PC · 폰)은 위쪽으로(화면 주인 위치)") —
@@ -25412,7 +25501,7 @@ export default function ReplayMotionPlayer({
         const sr9 = solo9.getBoundingClientRect();
         const mid9 = sr9.left + sr9.width / 2;
         let side9 = 0;
-        lay9.querySelectorAll<HTMLElement>(".scr-fs-back, .scr-modetog-stage, .scr-zoomdial, .scr-zoomfps").forEach((el9) => {
+        lay9.querySelectorAll<HTMLElement>(".scr-fs-back, .scr-modetog-stage, .scr-zoomdial, .scr-zoomfps:not(.is-tester)").forEach((el9) => {
           if (!shown9(el9)) return;
           const r9 = el9.getBoundingClientRect();
           /* 자막 줄(겹층 위끝 ~ 그 아래 120px)에 걸치는 단추만 비킨다 — 단추들은 이제 아래로 내려가(data-ovlow9 ★) 대개 안 걸린다(2026-11-09, 실기 지적: "자막 폭 이제 좌우 다 써야지" —
@@ -26548,6 +26637,28 @@ export default function ReplayMotionPlayer({
     ? shortImgsAt9(short ? short.imgs ?? [] : revClip9 ? (revClip9.imgs ?? []).filter((_m9, j9) => j9 !== imgAsk9?.idx) : recRef9.current?.imgs ?? [], shortCapW9)
     : [];   // 다듬기에서 고치는 사진은 빼고(판의 끌 수 있는 사진이 대신 선다)
   const shortSq9 = stage.w > 0 && stage.h > 0 ? Math.min(stage.w, stage.h) : 0;
+  /** ★ 채팅 강조(short9 chi ★ · 2026-12-23, 요청: "마지막 편집에서 채팅강조 넣기(채팅이 화면 중앙에 둥근 사각 오버레이 패널로 배경은 흐림주고 자막 크기는 두배이상 크게 보이는 구간)") —
+   *  그 구간엔 구석 채팅 대신 무대 가운데(녹화 정사각) 판에 최근 채팅을 2.2배로(판 키의 70% 에 드는 만큼) 띄우고 뒤 장면을 흐린다. 그때 떠 있는 채팅이 없으면 아무것도 안 띄운다. */
+  const chatHi9 = !!chatNode9 && shortSq9 > 0 && shortCapW9 >= 0
+    && ((short ? short.chi : revClip9?.chi) ?? []).some((h9) => shortCapW9 >= h9.w && shortCapW9 < h9.w + h9.d);
+  /* 쇼츠 채팅은 미니맵에 안 가린다(2026-12-23, 요청: "채팅이 미니맵에 안가려지게 위로") — 위로 올리고, 미니맵 위끝을 넘는 만큼 오래된 줄부터 걷는다. 쇼츠 재생은 실제 미니맵 상자로 ·
+     녹화 · 다듬기는 정사각 아래 30%(앱 판에서 미니맵이 서는 몫)로 잰다. 강조 판은 판 안에 안 들어가는 오래된 줄을 걷는다. */
+  useLayoutEffect(() => {
+    const st9 = stageRef.current;
+    const el9 = shortSq9 > 0 && (short || recOn9 || revOn9) ? st9?.querySelector<HTMLElement>(":scope > .scr-fs-chat.is-shortchat, :scope > .scr-shortchi > .scr-fs-chat") : null;
+    if (!st9 || !el9) return;
+    const rows9 = Array.from(el9.children) as HTMLElement[];
+    for (const r9 of rows9) r9.style.display = "";
+    const sr9 = st9.getBoundingClientRect();
+    const hi9 = el9.parentElement !== st9;
+    let bot9: number;
+    if (hi9) bot9 = shortSq9 * (shortCapsNow9.length > 0 ? 0.6 : 0.7);   // 강조 판 — 키 상한(가운데 맞춤이라 줄이면 위끝도 움직인다 · 키만 본다)
+    else if (short) {
+      const mr9 = fsRootRef.current?.querySelector<HTMLElement>(".scr-fs-minipanel")?.getBoundingClientRect();
+      bot9 = (mr9 && mr9.height > 1 ? mr9.top - sr9.top : sr9.height) - 8;
+    } else bot9 = (sr9.height + shortSq9) / 2 - shortSq9 * 0.3;
+    for (let i9 = 0; i9 < rows9.length - 1 && (hi9 ? 0 : el9.offsetTop) + el9.offsetHeight > bot9; i9 += 1) rows9[i9].style.display = "none";
+  });
   const stageNode = (
     <div data-veil={veiled9 ? "" : undefined}
       /* ★ PC 표식(scr-motion-pc9)은 **이 판에도** 단다(2026-10-09, 지적: "전체화면에서 독이 작아지는데") — 전체화면이면 이 판을 document.body 로
@@ -26706,73 +26817,7 @@ export default function ReplayMotionPlayer({
           {/* 배속 다이얼 — 무대 오른아래(위 speedDial9 ★★). 단독·분할 다 선다. */}
           {speedDial9}
           {!pending && zoomDial9}   {/* 자료 기다림(pending)은 빈 지도라 배율이 뜻이 없다 */}
-          {!pending && zoomDial9 && FPS_TAG9 && isTester ? (
-            /* 테스터 손잡이(위 FPS_CAP9 ★) — 진단 고르기 · 최대 프레임 단추(글자는 계측이 쓴다 · 자식 없음). */
-            /* (2026-11-03, 요청: "테스트 diag 버튼을 프레임 버튼 아래에 일렬로" · "테스트 feat 으로 변경") — 세로 한 줄: 프레임 → feat → diag(replay.css .scr-zoomfps.is-tester). */
-            /* 누름은 여기서 끊는다(2026-11-04, 지적: "버튼이 안 눌려 · 프레임 feat diag 다") — 무대(onMapPointerDown)가 왼쪽 누름을 setPointerCapture 로 잡아 지도 끌기로 쓰므로
-               떼는 순간 click 이 무대로 가 버렸다. 배율 다이얼(zoomDial9)과 같은 막이다. */
-            <div className={cx("scr-zoomfps is-tester", tMenu9 && "is-open")} ref={tRowRef9} onPointerDown={(e) => e.stopPropagation()}>
-              <button type="button" className={cx("scr-zoomfps-btn", fpsCapV9 > 0 && "is-on", tMenu9 === "fps" && "is-open")} title={`최대 프레임: ${fpsCapLabel9(fpsCapV9)}`} aria-label="최대 프레임 고르기"
-                aria-expanded={tMenu9 === "fps"} ref={(el) => { fpsTagEl9.el = el; }}
-                onClick={() => setTMenu9((m9) => (m9 === "fps" ? "" : "fps"))} />
-              <button type="button" className={cx("scr-zoomfps-btn", testOnN9 > 0 && "is-on", tMenu9 === "test" && "is-open")} aria-expanded={tMenu9 === "test"}
-                onClick={() => setTMenu9((m9) => (m9 === "test" ? "" : "test"))}>
-                {testOnN9 > 0 ? `feat ${testOnN9}` : "feat"}
-              </button>
-              <button type="button" className={cx("scr-zoomfps-btn", diagSel9 !== "" && "is-on", tMenu9 === "diag" && "is-open")} aria-expanded={tMenu9 === "diag"} aria-label="진단(diag) 고르기"
-                onClick={() => setTMenu9((m9) => (m9 === "diag" ? "" : "diag"))}>
-                {diagSel9 === "" ? "diag" : `diag ${DIAG_PICKS9.find(([v9]) => v9 === diagSel9)?.[1] ?? diagSel9}`}
-              </button>
-              {tMenu9 === "test" ? (
-                <div className="scr-testmode" role="dialog" aria-label="테스트 모드 — 기능 끄기·켜기">
-                  <div className="scr-testmode-head">테스트 모드 · 적용하면 새로고침</div>
-                  {TEST_FLAGS9.map(([k9, n9]) => (
-                    <button type="button" key={k9} className={cx("scr-testmode-row", testSel9.has(k9) && "is-sel")} aria-pressed={testSel9.has(k9)}
-                      onClick={() => setTestSel9((p9) => { const n = new Set(p9); if (n.has(k9)) n.delete(k9); else n.add(k9); return n; })}>
-                      <span className="scr-testmode-chk" aria-hidden>{testSel9.has(k9) ? "✓" : ""}</span><span>{n9}</span>
-                    </button>
-                  ))}
-                  <div className="scr-testmode-act">
-                    <button type="button" onClick={() => setTestSel9(new Set())}>모두 해제</button>
-                    <button type="button" className="is-main" onClick={() => {
-                      /* 주소 해시에서 테스트 낱말을 빼고 고른 것을 더한 뒤 새로고침(스위치가 모듈 적재 때 읽는다). 다른 낱말(진단·창 등)은 그대로. */
-                      const keep9 = hashToks9().filter((t9) => !TEST_FLAGS9.some(([k9]) => k9 === t9));
-                      const next9 = [...keep9, ...TEST_FLAGS9.map(([k9]) => k9).filter((k9) => testSel9.has(k9))];
-                      location.hash = next9.join("&");
-                      location.reload();
-                    }}>적용(새로고침)</button>
-                  </div>
-                </div>
-              ) : tMenu9 === "diag" ? (
-                <div className="scr-testmode is-grid" role="listbox" aria-label="진단(diag) 고르기">
-                  <div className="scr-testmode-head">진단(diag)</div>
-                  {DIAG_PICKS9.map(([v9, n9]) => (
-                    <button type="button" key={v9 || "off"} role="option" aria-selected={diagSel9 === v9} className={cx("scr-testmode-row", diagSel9 === v9 && "is-sel")}
-                      onClick={() => { SCR_DIAG_SEL.v = v9; setDiagSel9(v9); setDiagOn9(v9 !== ""); setTMenu9(""); }}>
-                      <span className="scr-testmode-chk" aria-hidden>{diagSel9 === v9 ? "●" : ""}</span><span>{n9}</span>
-                    </button>
-                  ))}
-                </div>
-              ) : tMenu9 === "fps" ? (
-                <div className="scr-testmode is-grid" role="listbox" aria-label="최대 프레임 고르기">
-                  <div className="scr-testmode-head">최대 프레임{RAF_HZ9.hz > 0 ? ` · 화면 ${RAF_HZ9.hz}Hz` : ""}</div>
-                  {(FPS_CAP_STEPS9 as readonly number[]).map((v9) => (
-                    <button type="button" key={v9} role="option" aria-selected={fpsCapV9 === v9}
-                      className={cx("scr-testmode-row", fpsCapV9 === v9 && "is-sel", RAF_HZ9.hz > 0 && v9 > RAF_HZ9.hz + 3 && "is-dim")}
-                      onClick={() => {
-                        FPS_CAP9.v = v9; setFpsCapV9(v9); setTMenu9("");
-                        try { localStorage.setItem("scr-fpscap", String(v9)); } catch { /* 저장 못 해도 이번 판은 먹는다 */ }
-                        FPS_CAP9.flashUntil = pNow() + 1400;
-                        if (fpsTagEl9.el) fpsTagEl9.el.textContent = fpsCapLabel9(v9);
-                      }}>
-                      <span className="scr-testmode-chk" aria-hidden>{fpsCapV9 === v9 ? "●" : ""}</span><span>{v9 === 0 ? "자동(기기 박자)" : `${v9}`}</span>
-                    </button>
-                  ))}
-                  {RAF_HZ9.hz > 0 && RAF_HZ9.hz < 100 ? <div className="scr-testmode-note">화면이 {RAF_HZ9.hz}Hz 라 그 위로는 안 오른다(모니터 주사율 · 사파리 60 고정)</div> : null}
-                </div>
-              ) : null}
-            </div>
-          ) : !pending && zoomDial9 && FPS_TAG9 && FPS_FORCE9 ? <span className="scr-zoomfps" aria-hidden ref={(el) => { fpsTagEl9.el = el; }} /> : null}   {/* 위 FPS_TAG9 — 자식 없음(글자는 계측이 쓴다) */}
+          {!pending && zoomDial9 && FPS_TAG9 && FPS_FORCE9 && !isTester ? <span className="scr-zoomfps" aria-hidden ref={(el) => { fpsTagEl9.el = el; }} /> : null}   {/* 위 FPS_TAG9 — 자식 없음(글자는 계측이 쓴다) */}
           {/* ★ 전체화면 뒤로가기(2026-11-07, 요청: "전체화면 좌상단에 뒤로가기 버튼 노출 · 접기 상관없이 노출 · 모든 UI 숨기기(H)시엔 숨김") — 무대 왼위 맨 앞(모드 토글은 그만큼 오른쪽 ·
               CSS .scr-fs-back) · 독 접기 1 · 2단에도 남는다(is-dockfold2 의 숨김 목록에 안 든다) · H(is-uihide-all)는 무대 자식을 다 숨기므로 같이 숨는다. */}
           {fsOn && !pending && (
@@ -26806,11 +26851,15 @@ export default function ReplayMotionPlayer({
           )}
           {/* 녹화 · 다듬기 중 채팅은 **쇼츠 자리**(2026-11-20, 요청: "녹화와 리뷰 화면에선 채팅도 쇼츠 위치에") — 무대 가운데 정사각(녹화 틀) 안의 쇼츠 재생 자리(.is-shortchat 과 같은
               왼 10px · 위 max(88px, 15%) · 폭 정사각 − 86px)에 선다. 옛: 무대 왼아래(자막 위). */}
-          {chatNode9 && (recOn9 || revOn9) && shortSq9 > 0
+          {chatNode9 && chatHi9 ? (
+            <div className={cx("scr-shortchi", shortCapsNow9.length > 0 && "has-cap")} style={{ width: short ? "100%" : shortSq9, height: short ? "100%" : shortSq9 }}>
+              {React.cloneElement(chatNode9, { className: "scr-fs-chat" })}
+            </div>
+          ) : chatNode9 && (recOn9 || revOn9) && shortSq9 > 0
             ? React.cloneElement(chatNode9, {
               className: "scr-fs-chat is-shortchat is-shortsq",
               style: {
-                left: `calc(50% - ${Math.round(shortSq9 / 2)}px + 10px)`, top: `calc(50% - ${Math.round(shortSq9 / 2)}px + ${Math.round(Math.max(88, shortSq9 * 0.15))}px)`,
+                left: `calc(50% - ${Math.round(shortSq9 / 2)}px + 10px)`, top: `calc(50% - ${Math.round(shortSq9 / 2)}px + ${smallDevice9 ? 10 : 64}px)`,   // 옛 max(88px, 15%) — 위로(2026-12-23 · replay.css .is-shortchat 과 같은 값)
                 bottom: "auto", right: "auto", maxWidth: `${Math.max(120, shortSq9 - 86)}px`,
               },
             })
@@ -27202,6 +27251,14 @@ export default function ReplayMotionPlayer({
               </div>
             ))}
           </div>
+          <div className="scr-shortrev-lane is-chat" aria-label="채팅 강조">
+            {(recSave9.clip.chi ?? []).map((h9, i9) => (
+              <div key={`h${i9}`} data-seg="" data-k="chat" data-i={i9} className={cx("scr-shortrev-seg", revSel9?.k === "chat" && revSel9.i === i9 && "is-sel")}
+                style={{ left: `${(h9.w / recSave9.clip.dur) * 100}%`, width: `${(Math.min(h9.d, recSave9.clip.dur - h9.w) / recSave9.clip.dur) * 100}%` }} title="채팅 강조">
+                <span>채팅</span><i data-size="" aria-hidden />
+              </div>
+            ))}
+          </div>
           {revCut9 && (
             <div className="scr-shortrev-cut" data-cut="m" title="잘라낼 구간 — 양 끝 · 가운데를 끌어 맞추기"
               style={{ left: `${(revCut9.a / recSave9.clip.dur) * 100}%`, width: `${(Math.max(0, revCut9.b - revCut9.a) / recSave9.clip.dur) * 100}%` }}>
@@ -27223,11 +27280,12 @@ export default function ReplayMotionPlayer({
         <div className="scr-shortrev-acts">
           <button type="button" onClick={() => revCapOpen9()} title="지금 자리부터 자막"><Captions size={15} aria-hidden /> 자막</button>
           <button type="button" onClick={() => revImgOpen9()} title="지금 자리부터 사진"><ImagePlus size={15} aria-hidden /> 사진</button>
+          <button type="button" onClick={revChatAdd9} title="채팅 강조 — 이 구간엔 채팅이 화면 가운데 크게 뜬다"><MessageSquare size={15} aria-hidden /> 채팅 강조</button>
           <button type="button" onClick={revCutOpen9} title="가위 — 잘라낼 구간을 골라 들어낸다"><Scissors size={15} aria-hidden /> 가위</button>
           <span className="scr-shortrev-gap" />
           {revSel9 && (
             <>
-              <button type="button" onClick={() => (revSel9.k === "cap" ? revCapOpen9(revSel9.i) : revImgOpen9(revSel9.i))}>고치기</button>
+              {revSel9.k !== "chat" && <button type="button" onClick={() => (revSel9.k === "cap" ? revCapOpen9(revSel9.i) : revImgOpen9(revSel9.i))}>고치기</button>}
               <button type="button" className="is-danger" onClick={revDel9}>삭제</button>
             </>
           )}

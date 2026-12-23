@@ -28,6 +28,8 @@ export type ShortClip9 = {
   vw?: string;
   /** 사진(위 ShortImg9). */
   imgs?: ShortImg9[];
+  /** 채팅 강조 구간(2026-12-23, 요청: "마지막 편집에서 채팅강조 넣기") — 실초 w 부터 d 초 동안 경기 채팅이 화면 가운데 큰 판으로 뜬다(뒤 장면은 흐림 · RMP chatHi9 ★). 없으면 없음. */
+  chi?: { w: number; d: number }[];
   /** 배속 자취(2026-11-20, 요청: "쇼츠 녹화 시 재생속도도 기록돼야 함") — [실초 w, 배속] · 첫 칸은 w 0(녹화 시작 배속) · 바뀐 칸만. 게임 시각은 자취 s 가 쥐고(배속은 이미 그 기울기에
    *  든다) 이 값은 재생기의 배속 상태(효과 · 걸음 결 · 다이얼 표시)를 그 자리 그대로 맞춘다. 없으면(옛 토막) sp 하나. */
   spd?: [number, number][];
@@ -129,7 +131,7 @@ export const shortAt9 = (clip: ShortClip9, w: number, ar = 1): { t: number; z: n
 /** ★ 가위(2026-11-20, 요청: "가위질 기능도 필요 · 타임라인에서 게임 부분을 잘라내기") — 토막에서 실초 [a, b) 를 들어낸다.
  *  · 자취: a 앞 칸은 그대로 + a 의 앞 끝 한 칸 · 뒤 시작 한 칸(같은 w = 뜀 — shortAt9 ★) + b 뒤 칸은 (b − a) 당긴다. 앞이 0 이면 앞 끝 칸이 없고, 뒤가 끝이면 뒤 칸이 없다.
  *  · 배속: a 앞 칸 + a 에 b 의 배속 + b 뒤 칸 당김(같은 값이 잇따르면 하나로).
- *  · 자막 · 사진: b 뒤에 서면 당기고 · 잘린 몫만큼 줄이고(자른 자리에서 이어 선다) · 0.3초 못 남으면 뺀다.
+ *  · 자막 · 사진 · 채팅 강조: b 뒤에 서면 당기고 · 잘린 몫만큼 줄이고(자른 자리에서 이어 선다) · 0.3초 못 남으면 뺀다.
  *  · 길이 dur 은 (b − a) 줄고 t0 · t1 은 남은 칸으로 다시 잰다. 자른 몫이 0.01초 이하면 그대로. */
 export const shortSnip9 = (clip: ShortClip9, a0: number, b0: number, ar = 1): ShortClip9 => {
   const a = Math.max(0, Math.min(a0, b0));
@@ -176,6 +178,7 @@ export const shortSnip9 = (clip: ShortClip9, a0: number, b0: number, ar = 1): Sh
     ...(spd1.length > 1 ? { spd: spd1 } : { spd: undefined }),
     caps: trim(clip.caps),
     ...(clip.imgs ? { imgs: trim(clip.imgs) } : {}),
+    ...(clip.chi ? { chi: trim(clip.chi) } : {}),
   };
 };
 

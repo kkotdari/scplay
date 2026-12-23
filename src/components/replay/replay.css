@@ -4582,13 +4582,15 @@
 }
 .scr-fs-layer.is-fs .scr-zoomfps { top: calc(var(--safe-top, 0px) + var(--sd-gap)); }
 /* 테스터 손잡이(2026-11-03 · RMP FPS_CAP9) — 진단 고르기 + 최대 프레임 단추. 바탕 없는 글자 꼴 그대로 누를 수 있게. */
-.scr-zoomfps.is-tester { pointer-events: auto; gap: calc(6px * var(--sdk)); opacity: 1; flex-direction: column; align-items: flex-end; height: auto; }   /* 세로 한 줄(프레임 → feat → diag · 2026-11-03) */   /* 판(.scr-testmode)이 이 묶음 기준으로 선다 — position 은 원래 absolute */
+/* 테스터 셋은 무대 단추 줄(.scr-shortfab ★ · 2026-12-23) 안의 칸이다 — 상자 없이(contents) 줄에 나란히 서고 목록(.scr-testmode)은 줄 전체를 기준으로 위로 열린다. */
+.scr-zoomfps.is-tester { display: contents; }
 /* 목록이 열리면 진단 판(.scr-motion-diag z 99000) 위로 — 옛 판(30001 안의 z 2)은 PC 에서 diag 를 켜 두면 그 판에 덮여 '눌러도 안 뜬다'였다(2026-11-03). */
-.scr-zoomfps.is-tester.is-open { z-index: 99100; }
+.scr-speeddial:has(.scr-zoomfps.is-tester.is-open) { z-index: 99100; }
 .scr-zoomfps-btn {
-  pointer-events: auto; cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 999px; background: rgba(10, 14, 20, 0.45);
-  color: #fff; font: inherit; font-size: calc(10px * var(--sdk)); font-weight: 800; line-height: 1; padding: calc(3px * var(--sdk)) calc(7px * var(--sdk));
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); font-variant-numeric: tabular-nums; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box; width: var(--fb-w); height: var(--fb-w); padding: 0 1px;
+  pointer-events: auto; cursor: pointer; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 50%; background: rgba(8, 10, 14, 0.55);
+  color: #fff; font: inherit; font-size: calc(8.5px * var(--sdk)); font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); font-variant-numeric: tabular-nums; white-space: normal; -webkit-tap-highlight-color: transparent;
 }
 .scr-zoomfps-btn.is-on { background: rgba(255, 196, 64, 0.9); color: #10151a; text-shadow: none; }
 .scr-zoomfps-btn.is-open { border-color: rgba(255, 255, 255, 0.85); }
@@ -5806,8 +5808,8 @@
    무대 밖 형제는 독(미니맵만 · 위 .scr-fs-dockrow.is-fold)과 펼치기 손잡이(.scr-fs-foldfab)만 · 재생바 숨김 · 쇠판 켜 걷음. */
 .scr-fs-root.is-dockfold2 > .scr-fs-lower > .scr-tb,
 .scr-fs-root.is-dockfold2 > .scr-fs-lower > .scr-tb *,
-.scr-fs-root.is-dockfold2 > .scr-fs-stage > :not(.scr-motion-map):not(.scr-fs-space):not(.scr-wx):not(.scr-wx-flash):not(.scr-split-under):not(.scr-split):not(.scr-boxsel):not(.scr-fs-solo):not(.scr-speeddial):not(.scr-mode-ask):not(.scr-shortcaps):not(.scr-shortimgs):not(.scr-shortrec-badge):not(.scr-shortrec-frame):not(.is-shortchat):not(.scr-edgebtns),
-.scr-fs-root.is-dockfold2 > .scr-fs-stage > :not(.scr-motion-map):not(.scr-fs-space):not(.scr-wx):not(.scr-wx-flash):not(.scr-split-under):not(.scr-split):not(.scr-boxsel):not(.scr-fs-solo):not(.scr-speeddial):not(.scr-mode-ask):not(.scr-shortcaps):not(.scr-shortimgs):not(.scr-shortrec-badge):not(.scr-shortrec-frame):not(.is-shortchat):not(.scr-edgebtns) *,
+.scr-fs-root.is-dockfold2 > .scr-fs-stage > :not(.scr-motion-map):not(.scr-fs-space):not(.scr-wx):not(.scr-wx-flash):not(.scr-split-under):not(.scr-split):not(.scr-boxsel):not(.scr-fs-solo):not(.scr-speeddial):not(.scr-mode-ask):not(.scr-shortcaps):not(.scr-shortimgs):not(.scr-shortchi):not(.scr-shortrec-badge):not(.scr-shortrec-frame):not(.is-shortchat):not(.scr-edgebtns),
+.scr-fs-root.is-dockfold2 > .scr-fs-stage > :not(.scr-motion-map):not(.scr-fs-space):not(.scr-wx):not(.scr-wx-flash):not(.scr-split-under):not(.scr-split):not(.scr-boxsel):not(.scr-fs-solo):not(.scr-speeddial):not(.scr-mode-ask):not(.scr-shortcaps):not(.scr-shortimgs):not(.scr-shortchi):not(.scr-shortrec-badge):not(.scr-shortrec-frame):not(.is-shortchat):not(.scr-edgebtns) *,
 .scr-fs-root.is-dockfold2 > :not(.scr-fs-stage):not(.scr-fs-lower):not(.scr-fs-foldfab),
 .scr-fs-root.is-dockfold2 > :not(.scr-fs-stage):not(.scr-fs-lower):not(.scr-fs-foldfab) * {
   visibility: hidden !important;
@@ -6290,12 +6292,21 @@
    녹화 단추(클래퍼 · 핀 왼쪽) — 녹화 중엔 빨간 알약 [■ 0:12] + 자막 단추(노란 글자) · 무대 위 가운데 REC 표 · 자막(녹화 미리보기 · 쇼츠 재생 연출) ·
    자막 창(글 · 보이는 시간) · 저장 창(표지 · 길이) · 쇼츠 재생 모드(.is-short — 장면 + 미니맵만 · 손짓 없음). */
 /* 쇼츠 단추 묶음(RMP speedDial9 안 · 2026-11-19 되요청 "독에서 빼서 독 위에 배치") — 배속 다이얼 왼쪽 위 귀에 붙는다(다이얼 자를 따른다 --sdk · --sd-gap). 다이얼의 끌기 손잡이 꼴(ns-resize)은 안 물려받는다. */
+/* ★ 무대 단추 줄(2026-12-23, 요청: "버튼들 위치 옮기기(가로 배치 및 동그란 버튼으로 변경) 독 접으면 그만큼 아래로" · RMP testerRow9 ★) — 다이얼 왼쪽 **아래**에 가로 한 줄 · 넘치면 위로 접힌다
+   (--row-w9 = 미니맵 · 모드 토글까지 남는 폭 · RMP capPlace9). 테스터 셋이 함께 설 때는(.is-tools) 넷이 한 줄에 들게 단추를 남는 폭에 맞춘다(다이얼 폭 ~ 28px · 폰 390 에서 약 29px). 접힌 독에선 펼치기 손잡이(30·ui) 바로 위. 옛: 다이얼 왼쪽 위 귀 세로 줄. */
 .scr-shortfab {
-  position: absolute; right: calc(100% + var(--sd-gap)); top: 0; display: flex; flex-direction: column; align-items: flex-end; gap: calc(8px * var(--sdk));
-  cursor: default; touch-action: manipulation;
+  --fb-w: var(--sd-w);
+  position: absolute; right: calc(100% + 4px * var(--sdk)); bottom: 0; display: flex; flex-flow: row wrap-reverse; justify-content: flex-end; align-items: center; gap: calc(4px * var(--sdk));
+  width: max-content; max-width: calc(var(--row-w9, 60vw) - 4px * var(--sdk)); cursor: default; touch-action: manipulation; text-shadow: none;
 }
+.scr-shortfab.is-tools { --fb-w: clamp(28px, calc((var(--row-w9, 60vw) - 17px * var(--sdk)) / 4), var(--sd-w)); }
+/* 폰 녹화 중엔 [종료][자막] / [일시정지][사진] 두 줄(글자 단추 둘이 한 줄에 안 들어 세 줄로 접혔다). */
+.scr-fs-layer:not(.scr-motion-pc9) .scr-shortfab > .scr-shortcap-btn { order: 1; }
+.scr-fs-layer:not(.scr-motion-pc9) .scr-shortfab > .scr-shortpause-btn { order: 2; }
+.scr-fs-layer:not(.scr-motion-pc9) .scr-shortfab > :is(.scr-shortimg-btn, .scr-shortcancel-btn) { order: 3; }
+.scr-fs-root.is-dockfold2 .scr-shortfab { bottom: calc(30px * var(--ui, 1) + 8px); }
 .scr-shortfab-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: calc(5px * var(--sdk)); width: var(--sd-w); height: var(--sd-w); padding: 0; border: 0; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; gap: calc(5px * var(--sdk)); width: var(--fb-w); height: var(--fb-w); padding: 0; border: 0; border-radius: 999px;
   background: rgba(8, 10, 14, 0.55); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3); color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent;
   transition: transform 0.12s ease, background 0.15s ease;
 }
@@ -6321,7 +6332,7 @@
 .scr-shortfab-btn.scr-shortpause-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
 .scr-shortfab-btn.scr-shortcancel-btn { color: #fff; }
 /* 녹화 단추는 글자(RMP · 2026-11-20 "시작 종료로 변경 · 버튼 라벨을 아이콘이니 헷갈림") — [시작] · [종료 0:12] · [일시정지]/[재개] 알약. 일시정지 알약은 오른끝을 다른 단추와 맞춘다. */
-.scr-shortfab-btn.is-text { width: auto; min-width: var(--sd-w); padding: 0 calc(12px * var(--sdk)); }
+.scr-shortfab-btn.is-text { width: auto; min-width: var(--fb-w); padding: 0 calc(12px * var(--sdk)); }
 .scr-shortrec-lab { font-size: calc(13px * var(--sdk)); font-weight: 800; line-height: 1; letter-spacing: 0.02em; white-space: nowrap; }
 @keyframes scr-shortrec-pulse { 0%, 100% { box-shadow: 0 0 0 2px rgba(255, 90, 96, 0.35); } 50% { box-shadow: 0 0 0 5px rgba(255, 90, 96, 0.12); } }
 .scr-shortrec-badge {
@@ -6386,8 +6397,8 @@
 .scr-shortsave-meta { margin: 0; font-size: 13px; opacity: 0.78; }
 .scr-shortsave-err { margin: 0; font-size: 13px; color: #ff8a8a; }
 /* 쇼츠 재생 모드 — 독 접힘(미니맵만 · is-dockfold2)에 더해 무대 위 오버레이(배속 · 화면 주인 · 핀 카드…) · 펼치기 손잡이도 숨기고 누름을 안 받는다(앱이 눌러 넘긴다). */
-.scr-fs-root.is-short > .scr-fs-stage > :not(.scr-motion-map):not(.scr-fs-space):not(.scr-wx):not(.scr-wx-flash):not(.scr-shortcaps):not(.scr-shortimgs):not(.is-shortchat),
-.scr-fs-root.is-short > .scr-fs-stage > :not(.scr-motion-map):not(.scr-fs-space):not(.scr-wx):not(.scr-wx-flash):not(.scr-shortcaps):not(.scr-shortimgs):not(.is-shortchat) *,
+.scr-fs-root.is-short > .scr-fs-stage > :not(.scr-motion-map):not(.scr-fs-space):not(.scr-wx):not(.scr-wx-flash):not(.scr-shortcaps):not(.scr-shortimgs):not(.scr-shortchi):not(.is-shortchat),
+.scr-fs-root.is-short > .scr-fs-stage > :not(.scr-motion-map):not(.scr-fs-space):not(.scr-wx):not(.scr-wx-flash):not(.scr-shortcaps):not(.scr-shortimgs):not(.scr-shortchi):not(.is-shortchat) *,
 .scr-fs-root.is-short > .scr-fs-foldfab, .scr-fs-root.is-short > .scr-fs-foldfab * {
   visibility: hidden !important;
   pointer-events: none !important;
@@ -6415,7 +6426,25 @@
 .scr-fs-layer:not(.is-wide) .scr-fs-root.is-short .scr-fs-dockmain > .scr-fs-minipanel { position: absolute; left: 0; bottom: 0; margin: 0; transform: none; }
 .scr-fs-layer.is-wide .scr-fs-root.is-short .scr-fs-dockmain > .scr-fs-minipanel { margin: 0; }
 /* 쇼츠 재생의 경기 채팅(2026-11-19, 요청: "그 시간의 채팅도 나와야 함") — 무대 왼쪽 위(앱 보기 화면의 머리줄 아래 · 오른쪽 단추 줄 몫은 비운다). 줄 꼴 · 지속은 재생기 채팅 그대로. */
-.scr-fs-root.is-short > .scr-fs-stage > .scr-fs-chat.is-shortchat { top: max(88px, 15%); bottom: auto; left: 10px; right: auto; max-width: calc(100% - 86px); }
+.scr-fs-root.is-short > .scr-fs-stage > .scr-fs-chat.is-shortchat { top: 64px; bottom: auto; left: 10px; right: auto; max-width: calc(100% - 86px); }
+/* ↑ 위로(2026-12-23, 요청: "채팅이 미니맵에 안가려지게 위로" · 옛 max(88px, 15%)) — 폰은 앱 머리가 판 밖이라 맨 위 · PC 는 판 안 머리(64px) 아래. 줄이 많으면 미니맵 위끝까지만(RMP chatHi9 아래 효과). */
+.scr-fs-root.is-short.is-capphone > .scr-fs-stage > .scr-fs-chat.is-shortchat { top: 10px; }
+/* ★ 채팅 강조(2026-12-23 · RMP chatHi9 ★ · short9 chi) — 무대 가운데(녹화 · 다듬기는 정사각) 덮개가 뒤 장면을 흐리고 · 둥근 네모 판에 채팅을 2.2배로. 사진(40002)보다 위 · 자막(40003)보다 아래. */
+.scr-shortchi {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 40002; box-sizing: border-box; padding: 0 5%; pointer-events: none;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(6, 8, 12, 0.28); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); animation: scr-shortchi-in 0.25s ease-out;
+}
+/* 자막이 떠 있으면 판을 그 위로(자막 바닥 7% + 두 줄 몫). */
+.scr-shortchi.has-cap { padding-bottom: 27%; }
+@keyframes scr-shortchi-in { from { opacity: 0; } }
+.scr-fs-layer .scr-fs-root .scr-shortchi > .scr-fs-chat {
+  position: relative; left: auto; right: auto; top: auto; bottom: auto; flex: 0 1 auto; max-width: 100%; box-sizing: border-box;
+  gap: 0.25em; padding: 0.6em 0.75em; border-radius: 22px; background: rgba(10, 13, 20, 0.72); border: 1px solid rgba(255, 255, 255, 0.22); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  font-size: calc(18px * var(--dk) / 1.35 * var(--capk, 1) * 2.2); line-height: 1.35;
+}
+.scr-fs-layer:not(.scr-motion-pc9) .scr-fs-root .scr-shortchi > .scr-fs-chat { font-size: calc(12px * var(--dk) * 2.2); }
+.scr-shortchi .scr-fs-chat-line { background: none; padding: 0; word-break: keep-all; }
 /* 녹화 중 쇼츠 틀(2026-11-19, 요청: "녹화시 실제 쇼츠에서 보이는 프레임을 정사각형 두꺼운 흰 점선 프레임으로 표시") — 무대 가운데 정사각(크기는 RMP 가 무대 짧은 변으로 적는다) ·
    흰 점선 4px + 바깥 검은 테(밝은 땅에서도 보이게) · 틀 밖은 0.28 어둡게(무대가 잘라 준다) · 누름은 지나간다. 재생은 이 정사각이 통째로 든다(RMP shortCamRef9 ★★). */
 .scr-shortrec-frame {
@@ -6467,18 +6496,20 @@
 }
 .scr-shortrev-play:hover { background: rgba(255, 255, 255, 0.24); }
 .scr-shortrev-track {
-  position: relative; flex: 1 1 auto; min-width: 0; height: 58px; border-radius: 6px; background: rgba(255, 255, 255, 0.07);
+  position: relative; flex: 1 1 auto; min-width: 0; height: 85px; border-radius: 6px; background: rgba(255, 255, 255, 0.07);
   cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none;
 }
 .scr-shortrev-lane { position: absolute; left: 0; right: 0; height: 24px; }
 .scr-shortrev-lane.is-cap { top: 3px; }
-.scr-shortrev-lane.is-img { bottom: 3px; }
+.scr-shortrev-lane.is-img { top: 30px; }
+.scr-shortrev-lane.is-chat { bottom: 3px; }   /* 채팅 강조 띠(2026-12-23) — 자막 · 사진 아래 셋째 줄 */
 .scr-shortrev-seg {
   position: absolute; top: 0; bottom: 0; min-width: 8px; box-sizing: border-box; overflow: hidden; border-radius: 4px; cursor: grab;
   display: flex; align-items: center; padding: 0 9px 0 4px; font-size: 11px; font-weight: 700; color: #1b1400;
 }
 .scr-shortrev-lane.is-cap > .scr-shortrev-seg { background: rgba(255, 211, 77, 0.88); }
 .scr-shortrev-lane.is-img > .scr-shortrev-seg { background: rgba(143, 214, 255, 0.8); }
+.scr-shortrev-lane.is-chat > .scr-shortrev-seg { background: rgba(150, 232, 170, 0.85); }
 .scr-shortrev-seg > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
 .scr-shortrev-seg.is-sel { box-shadow: 0 0 0 2px #fff, 0 0 8px rgba(255, 255, 255, 0.5); z-index: 1; }
 .scr-shortrev-seg > i { position: absolute; right: 0; top: 0; bottom: 0; width: 8px; cursor: ew-resize; background: rgba(0, 0, 0, 0.22); }
@@ -6495,8 +6526,8 @@
 .scr-shortrev-cover { width: 28px; height: 28px; margin-right: 6px; border-radius: 3px; object-fit: cover; vertical-align: middle; }
 /* 다듬기 중 무대(.is-shortrev) — 무대 위 오버레이(배속 · 화면 주인 · 핀 · 쇼츠 단추 · 녹화 틀 …)는 숨기고 장면 · 자막 · 사진만 · 재생기 전체가 누름을 안 받는다(카메라는 토막이 쥔다 ·
    손잡이는 다듬기 판) — 고치는 사진만 끌 수 있게 되살린다. 독은 그대로 둔다(접고 펴면 무대를 다시 재 정사각이 흔들린다 · .is-short 의 미니맵 자리 옮김도 안 쓴다). */
-.scr-fs-root.is-shortrev > .scr-fs-stage > :not(.scr-motion-map):not(.scr-fs-space):not(.scr-wx):not(.scr-wx-flash):not(.scr-shortcaps):not(.scr-shortimgs):not(.scr-fs-chat),
-.scr-fs-root.is-shortrev > .scr-fs-stage > :not(.scr-motion-map):not(.scr-fs-space):not(.scr-wx):not(.scr-wx-flash):not(.scr-shortcaps):not(.scr-shortimgs):not(.scr-fs-chat) * { visibility: hidden !important; }   /* 채팅은 쇼츠 자리에 남긴다(RMP chatNode9 ★) */
+.scr-fs-root.is-shortrev > .scr-fs-stage > :not(.scr-motion-map):not(.scr-fs-space):not(.scr-wx):not(.scr-wx-flash):not(.scr-shortcaps):not(.scr-shortimgs):not(.scr-shortchi):not(.scr-fs-chat),
+.scr-fs-root.is-shortrev > .scr-fs-stage > :not(.scr-motion-map):not(.scr-fs-space):not(.scr-wx):not(.scr-wx-flash):not(.scr-shortcaps):not(.scr-shortimgs):not(.scr-shortchi):not(.scr-fs-chat) * { visibility: hidden !important; }   /* 채팅은 쇼츠 자리에 남긴다(RMP chatNode9 ★) */
 .scr-fs-root.is-shortrev, .scr-fs-root.is-shortrev * { pointer-events: none !important; }
 .scr-fs-root.is-shortrev .scr-shortimg.is-edit { pointer-events: auto !important; }
 /* 가위 구간(RMP revCut9 ★ · 2026-11-20 "타임라인에서 게임 부분을 잘라내기") — 타임라인 위를 덮는 빨간 띠 · 양 끝 손잡이(끌면 끝 · 몸통 끌면 통째로) · 잘라내기는 다듬기 판의 단추. */

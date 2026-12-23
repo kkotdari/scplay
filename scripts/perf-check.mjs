@@ -718,7 +718,8 @@ window.__mount = (motion, players, walkJson, terrainB64) => {
     loadUnitTracks: async () => ({ motion: window.__truthPack ? null : motion, ...(window.__truthPack ? { truthPack: window.__truthPack } : {}), ...(window.__chat ? { chats: [
       { sec: 42, name: "정구", text: "ㅎㅇ 잘 부탁드립니다", scope: "all" }, { sec: 43, name: "수달이", text: "ㄱㄱ", scope: "team" },   // scope = 팀챗·전체 배지(2026-10-26)
       { sec: 44, name: "관전자", text: "오 핵이다" },
-      { sec: 45, name: "Rex", text: "이번 판은 진짜 길게 가 봅시다 앞마당 먹고 하이브까지 가는 걸로 다들 화이팅" }] } : {}) }),
+      { sec: 45, name: "Rex", text: "이번 판은 진짜 길게 가 봅시다 앞마당 먹고 하이브까지 가는 걸로 다들 화이팅" },
+      ...Array.from({ length: window.__chatMore ?? 0 }, (_x, i) => ({ sec: 45.1 + i * 0.05, name: i % 2 ? "정구" : "Rex", text: '줄이 많은 채팅 ' + (i + 1) + ' 미니맵을 가리면 안 된다' }))] } : {}) }),
     /* 장면 공유(배치 검증용) — 실제 앱(scplayer)이 넘기는 그 콜백이다. 버튼은 재생기가 그린다(아이콘 원). 스크랩은 2026-10-22 걷었다.
        없으면 그 줄이 빈 채라 '어디에 서는가'를 화면으로 못 가린다. */
     onShare: async () => { window.__shareQ9 = window.__share9().qs; return "링크 복사됨"; },   // --sharepick 이 '보내는 순간의 링크'를 읽는다
@@ -1028,6 +1029,7 @@ await page.evaluate(([z, d, mw, mh, cx, cy, tr, t0, w9, sp9, ch9, ask9]) => {
   Number(flag("--winner", 0)), Number(flag("--speed", 1)), has("--chat"), has("--ask")]);   // --winner 1|2 — 이긴 편(로스터 칩 트로피 검산 · 끝 0.5초 안에서만 뜨므로 --t 118.9 와 함께)
 if (REAL9) await page.evaluate((e9) => { window.__endSec = e9; }, REAL9.end);   // --real 경기 길이
 if (VEIL9) await page.evaluate(() => { window.__veil = true; });
+if (Number(flag("--chatmore", 0)) > 0) await page.evaluate((n) => { window.__chatMore = n; }, Number(flag("--chatmore")));   // --chatmore N(2026-12-23 · --chat 과 함께) — 채팅 줄을 N 더(쇼츠 채팅이 미니맵을 비키나)
 if (has("--shortrec")) await page.evaluate(() => { window.__shortRec = true; });
 if (flag("--frame", null)) await page.evaluate((wh9) => { window.__frameSide = wh9; const r9 = document.getElementById("root"); if (r9) { r9.style.width = `${wh9[0]}px`; r9.style.height = `${wh9[1]}px`; r9.style.margin = "20px auto"; r9.style.overflow = "hidden"; } }, String(flag("--frame")).split("x").map(Number).concat(Number(String(flag("--frame")).split("x")[0])).slice(0, 2));
 if (flag("--short", null)) await page.evaluate((c9) => { window.__shortClip = c9; }, JSON.parse(readFileSync(String(flag("--short")), "utf8")));
@@ -1163,6 +1165,24 @@ if (has("--namefit")) {
 }
 /* --pause(2026-10-12) — 들어오자마자 멈춘다(--t 그 시각의 짧은 효과 — 승하차 줄 1초 같은 것 — 를 찍을 때 · 재생 단추를 한 번 누른다). */
 if (has("--pause")) { await page.evaluate(() => { const b = document.querySelector(".scr-motion-play"); if (b instanceof HTMLElement) b.click(); }); await page.waitForTimeout(600); }
+/* --rowprobe(2026-12-23 · RMP testerRow9 ★ · --tester --shortrec) — 무대 단추 줄의 단추 · 다이얼 · 미니맵 · 모드 토글 · 전광판 · 펼치기 손잡이 상자와 겹친 짝. */
+if (has("--rowprobe")) {
+  const row9 = (nm9) => page.evaluate((nm) => {
+    const vis = (e) => { const c = getComputedStyle(e); const b = e.getBoundingClientRect(); return c.visibility !== "hidden" && c.display !== "none" && b.width > 1; };
+    const R = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); };
+    const bt = [...document.querySelectorAll(".scr-shortfab button")].filter(vis).map((e) => [e.textContent || e.getAttribute("aria-label"), R(e)]);
+    const ot = { 다이얼: ".scr-speeddial", 배율: ".scr-zoomdial", 미니맵: ".scr-fs-minipanel", 토글: ".scr-modetog-stage", 전광판: ".scr-fs-rosterpanel", 재생바: ".scr-tb", 손잡이: ".scr-fs-foldfab" };
+    const o = Object.entries(ot).flatMap(([k, q]) => { const e = document.querySelector(q); return e && vis(e) ? [[k, R(e)]] : []; });
+    const hit = []; for (const [n, a] of bt) for (const [k, b] of o) if (a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]) hit.push(`${n}×${k}`);
+    return `[단추 줄 ${nm}] ${JSON.stringify(bt)} · ${JSON.stringify(o)} · 겹침 ${hit.join(", ") || "없음"}`;
+  }, nm9);
+  const sh9 = String(flag("--shot", "row.png")).replace(/\.png$/, "");
+  const fold9 = () => page.evaluate(() => { [...document.querySelectorAll("button")].find((e) => /(인포창 접기|^독 접기)/.test(e.getAttribute("aria-label") || ""))?.click(); });
+  console.log(await row9("펼침")); await page.screenshot({ path: `${sh9}_open.png`, timeout: 60000 });
+  for (const n9 of [1, 2]) { if (await page.evaluate(() => !!document.querySelector(".is-dockfold2"))) break; await fold9(); await page.waitForTimeout(1200); console.log(await row9(`접기 ${n9}`)); await page.screenshot({ path: `${sh9}_fold${n9}.png`, timeout: 60000 }); }
+  await page.evaluate(() => { document.querySelector(".scr-fs-foldfab button")?.click(); }); await page.waitForTimeout(1200);
+  if (has("--rowmenu")) { await page.evaluate(() => { document.querySelectorAll(".scr-zoomfps-btn")[1]?.click(); }); await page.waitForTimeout(400); console.log(await row9("목록")); await page.screenshot({ path: `${sh9}_menu.png`, timeout: 60000 }); }
+}
 /* --shortprobe OUT.json(2026-11-19) — 쇼츠 녹화를 한 바퀴: 클래퍼 → 1초 뒤 휠 확대 셋 · 끌기 → 자막 하나(창 사진) → 2.5초 → 정지 → 저장 창 사진 → 저장 · 토막은 OUT.json ·
    표지는 OUT_cover.png · 사진 셋(_rec · _cap · _save). --shortrec 가 함께 서야 한다(단추). */
 if (flag("--shortprobe", null)) {
@@ -1172,6 +1192,9 @@ if (flag("--shortprobe", null)) {
   if (!(await page.$(".scr-shortrec-btn"))) console.log(`[쇼츠] 단추 없음 — 꼬리 ${await page.evaluate(() => [...document.querySelectorAll(".scr-tb-tail > *")].map((e) => e.className).join(" | "))} · 분할 ${await page.evaluate(() => !!document.querySelector(".scr-fs-stage.is-split"))}`);
   await clk9(".scr-shortrec-btn");
   await page.waitForTimeout(1000);
+  await page.waitForSelector(".scr-shortrec-btn.is-ready", { timeout: 8000 }).catch(() => undefined);
+  await clk9(".scr-shortrec-btn.is-ready");   // 대기로 선 뒤 [시작](2026-11-20 뒤의 절차 · 2026-12-23 탐침 맞춤)
+  await page.waitForTimeout(500);
   const mb9 = await page.evaluate(() => { const b = document.querySelector(".scr-motion-map")?.getBoundingClientRect(); return b ? [b.left + b.width / 2, b.top + b.height / 2] : null; });
   if (mb9) {
     await page.mouse.move(mb9[0], mb9[1]);
@@ -1215,9 +1238,17 @@ if (flag("--shortprobe", null)) {
   }
   await page.waitForTimeout(1600);
   await clk9(".scr-shortrec-btn.is-rec");
-  await page.waitForTimeout(400);
+  await page.waitForSelector(".scr-shortrev", { timeout: 15000 }).catch(() => console.log("[쇼츠] 다듬기 판 안 섬"));
+  await page.waitForTimeout(1200);
   await page.screenshot({ path: `${base9}_save.png`, timeout: 240000 });
-  await clk9(".scr-shortsave .scr-pinask-ok");
+  /* --shortchi(2026-12-23 · short9 chi ★ · --chat 과 함께) — 다듬기의 [채팅 강조] → 사진 _chi · 토막에 chi 가 실리나. */
+  if (has("--shortchi")) {
+    await page.evaluate(() => { [...document.querySelectorAll(".scr-shortrev-acts > button")].find((b) => /채팅 강조/.test(b.textContent ?? ""))?.click(); });
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: `${base9}_chi.png`, timeout: 240000 });
+    console.log(`[채팅 강조] ${JSON.stringify(await page.evaluate(() => { const r = (e) => { if (!e) return null; const b = e.getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round); }; const p = document.querySelector(".scr-shortchi > .scr-fs-chat"); return { 덮개: r(document.querySelector(".scr-shortchi")), 판: r(p), 글자: p ? getComputedStyle(p).fontSize : null, 띠: document.querySelectorAll(".scr-shortrev-lane.is-chat > .scr-shortrev-seg").length }; }))}`);
+  }
+  await clk9(".scr-shortsave .scr-pinask-ok, .scr-shortrev .scr-pinask-ok");
   await page.waitForTimeout(400);
   const o9 = await page.evaluate(() => window.__shortOut9 ?? null);
   if (!o9) console.log("[쇼츠] 못 올렸다");
